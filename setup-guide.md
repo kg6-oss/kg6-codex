@@ -5,7 +5,7 @@
 ### Step 1: Environment Setup
 ```bash
 # Set your Gemini API key
-export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export GEMINI_API_KEY="sk-your-api-key-here"
 
 # Set Gemini as your LLM provider
 export LLM_PROVIDER="gemini"

@@ -164,7 +164,7 @@ export LLM_TEMPERATURE="0.7"
 export LLM_MAX_TOKENS="2000"
 
 # API Keys
-export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export GEMINI_API_KEY="sk-your-api-key-here"
 export OPENAI_API_KEY="sk-your-openai-key-here"
 export GITHUB_TOKEN="ghp_your-github-token"
 
@@ -192,7 +192,7 @@ export EXCLUDE_PATTERNS="node_modules/**,dist/**"
 **For current session only:**
 ```bash
 export LLM_PROVIDER="gemini"
-export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export GEMINI_API_KEY="sk-your-api-key-here"
 export LLM_MODEL="gemini-2.0-flash"
 
 ai-dev review --verbose
@@ -205,7 +205,7 @@ Based on your environment variables, here's how to set them up permanently:
 **Add to your shell profile** (`.bashrc`, `.zshrc`, etc.):
 ```bash
 # Gemini Configuration
-export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export GEMINI_API_KEY="sk-your-api-key-here"
 export LLM_PROVIDER="gemini"
 export LLM_MODEL="gemini-2.0-flash"
 ```
