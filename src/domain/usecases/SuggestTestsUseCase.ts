@@ -42,8 +42,8 @@ export class SuggestTestsUseCaseImpl implements SuggestTestsUseCase {
         excludePatterns: options.excludePatterns,
       });
 
-      // If no diffs but we have file patterns, create mock diffs for file analysis
-      if (diffs.length === 0 && options.filePatterns && options.filePatterns.length > 0) {
+      // Prioritize file patterns when provided for test generation
+      if (options.filePatterns && options.filePatterns.length > 0) {
         // Create mock diffs for file pattern analysis
         const mockDiffs: Diff[] = options.filePatterns.map(filePath => {
           // Read the actual file content
