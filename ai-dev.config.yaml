@@ -1,8 +1,8 @@
 # AI Developer Assistant Configuration
 
 llm:
-  provider: openai
-  model: gpt-4
+  provider: gemini
+  model: gemini-2.0-flash
   temperature: 0.7
   maxTokens: 2000
   timeout: 30000
@@ -18,7 +18,7 @@ ollama:
 
 gemini:
   apiKey: ${GEMINI_API_KEY}
-  model: gemini-pro
+  model: gemini-2.0-flash
   temperature: 0.7
   maxTokens: 2000
 

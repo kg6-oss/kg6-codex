@@ -1,5 +1,6 @@
 import { DiffProviderPort, TestGeneratorPort, OutputPort, Diff, CodeBlock } from '../ports';
 import { TestSuggestion } from '../entities/TestSuggestion';
+import * as fs from 'fs';
 
 export interface TestSuggestionsOptions {
   readonly baseRef?: string;
@@ -41,7 +42,53 @@ export class SuggestTestsUseCaseImpl implements SuggestTestsUseCase {
         excludePatterns: options.excludePatterns,
       });
 
-      if (diffs.length === 0) {
+      // If no diffs but we have file patterns, create mock diffs for file analysis
+      if (diffs.length === 0 && options.filePatterns && options.filePatterns.length > 0) {
+        // Create mock diffs for file pattern analysis
+        const mockDiffs: Diff[] = options.filePatterns.map(filePath => {
+          // Read the actual file content
+          let fileContent = '';
+          try {
+            if (fs.existsSync(filePath)) {
+              fileContent = fs.readFileSync(filePath, 'utf-8');
+            }
+          } catch (error) {
+            console.warn(`Warning: Could not read file ${filePath}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+          
+          return {
+            filePath,
+            language: this.getLanguageFromFile(filePath),
+            hunks: [],
+            linesAdded: 0,
+            linesRemoved: 0,
+            isBinary: false,
+            oldMode: '100644',
+            newMode: '100644',
+            oldFile: filePath,
+            newFile: filePath,
+            oldContent: '',
+            newContent: fileContent,
+            isNewFile: false,
+            isDeletedFile: false,
+          };
+        });
+        
+        // Generate test suggestions for mock diffs
+        const allSuggestions: TestSuggestion[] = [];
+        for (const diff of mockDiffs) {
+          const suggestions = await this.generateTestSuggestions(diff, options);
+          allSuggestions.push(...suggestions);
+        }
+
+        // Output the suggestions
+        await this.outputPort.displayTestSuggestions(allSuggestions, {
+          format: options.outputFormat || 'console',
+          outputPath: options.outputPath,
+        });
+
+        return allSuggestions;
+      } else if (diffs.length === 0) {
         throw new Error('No changes found to suggest tests for');
       }
 
@@ -78,17 +125,103 @@ export class SuggestTestsUseCaseImpl implements SuggestTestsUseCase {
       return [];
     }
 
+    // Determine the appropriate framework and language based on file type
+    const detectedLanguage = diff.language || this.getLanguageFromFile(diff.filePath);
+    const detectedFramework = this.getFrameworkFromLanguage(detectedLanguage, options.framework);
+    
     // Generate test suggestions
     const suggestions = await this.testGenerator.generateTestsForMultiple(codeBlocks, {
-      framework: options.framework || 'jest',
+      framework: detectedFramework,
       testType: options.testType || 'unit',
-      language: options.language || diff.language || 'typescript',
+      language: detectedLanguage,
       includeSetup: options.includeSetup,
       includeTeardown: options.includeTeardown,
       coverageTarget: options.coverageTarget,
     });
 
     return suggestions;
+  }
+
+  private getFrameworkFromLanguage(language: string, userFramework?: string): 'jest' | 'mocha' | 'vitest' | 'cypress' | 'playwright' | 'generic' {
+    // If user specified a framework, validate and use it
+    if (userFramework) {
+      const validFrameworks = ['jest', 'mocha', 'vitest', 'cypress', 'playwright', 'generic'];
+      if (validFrameworks.includes(userFramework)) {
+        return userFramework as 'jest' | 'mocha' | 'vitest' | 'cypress' | 'playwright' | 'generic';
+      }
+    }
+    
+    // Auto-detect framework based on language (mapped to supported frameworks)
+    switch (language.toLowerCase()) {
+      case 'dart':
+        return 'generic'; // Use generic for Dart since flutter_test isn't supported, but we'll handle it in the prompt
+      case 'typescript':
+      case 'javascript':
+        return 'jest';
+      case 'python':
+        return 'generic'; // Use generic for Python since pytest isn't supported
+      case 'java':
+        return 'generic'; // Use generic for Java since JUnit isn't supported
+      case 'csharp':
+        return 'generic'; // Use generic for C# since NUnit isn't supported
+      case 'go':
+        return 'generic'; // Use generic for Go since testing isn't supported
+      case 'rust':
+        return 'generic'; // Use generic for Rust since cargo_test isn't supported
+      case 'php':
+        return 'generic'; // Use generic for PHP since PHPUnit isn't supported
+      case 'ruby':
+        return 'generic'; // Use generic for Ruby since RSpec isn't supported
+      case 'swift':
+        return 'generic'; // Use generic for Swift since XCTest isn't supported
+      case 'kotlin':
+        return 'generic'; // Use generic for Kotlin since JUnit isn't supported
+      case 'cpp':
+      case 'c':
+        return 'generic'; // Use generic for C/C++ since GTest isn't supported
+      default:
+        return 'jest'; // Default fallback for web languages
+    }
+  }
+
+  private getLanguageFromFile(filePath: string): string {
+    const extension = filePath.split('.').pop()?.toLowerCase();
+    switch (extension) {
+      case 'ts':
+      case 'tsx':
+        return 'typescript';
+      case 'js':
+      case 'jsx':
+        return 'javascript';
+      case 'dart':
+        return 'dart';
+      case 'py':
+        return 'python';
+      case 'java':
+        return 'java';
+      case 'cpp':
+      case 'cc':
+      case 'cxx':
+        return 'cpp';
+      case 'c':
+        return 'c';
+      case 'cs':
+        return 'csharp';
+      case 'go':
+        return 'go';
+      case 'rs':
+        return 'rust';
+      case 'php':
+        return 'php';
+      case 'rb':
+        return 'ruby';
+      case 'swift':
+        return 'swift';
+      case 'kt':
+        return 'kotlin';
+      default:
+        return 'text';
+    }
   }
 
   private convertDiffToCodeBlocks(diff: Diff): CodeBlock[] {

@@ -33,7 +33,7 @@ export class DocsCommand extends BaseCommand {
       outputFormat: this.getOutputFormat(options) as 'html' | 'json' | 'markdown' | 'console' | 'file',
       docType: options.docType,
       format: options.format || this.config.documentation.format,
-      language: options.language || this.config.documentation.language,
+      language: options.language || (this.parseFilePatterns(options.filePatterns)?.length === 0 ? this.config.documentation.language : undefined),
       includeExamples: options.includeExamples !== undefined ? options.includeExamples : this.config.documentation.includeExamples,
       includeParameters: options.includeParameters !== undefined ? options.includeParameters : this.config.documentation.includeParameters,
       includeReturnTypes: options.includeReturnTypes !== undefined ? options.includeReturnTypes : this.config.documentation.includeReturnTypes,

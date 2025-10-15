@@ -1,6 +1,6 @@
 # AI Developer Assistant - Usage Guide
 
-## 🚀 Quick Setup
+## Quick Setup
 
 ### Step 1: Environment Setup
 ```bash
@@ -23,7 +23,7 @@ npm run build
 npm run dev -- --help
 ```
 
-## 🎯 Core Commands
+## Core Commands
 
 ### 1. **Code Review** - Analyze your code for issues
 ```bash
@@ -133,7 +133,7 @@ ai-dev mentor --level intermediate
 ai-dev mentor --focus clean-code
 ```
 
-## 🔧 Configuration Options
+## Configuration Options
 
 ### Environment Variables
 ```bash
@@ -170,7 +170,7 @@ output:
   verbose: false
 ```
 
-## 📋 Common Workflows
+## Common Workflows
 
 ### Daily Development Workflow
 ```bash
@@ -215,7 +215,7 @@ ai-dev docs --format markdown --include-examples
 ai-dev docs --format jsdoc --target "src/api/**/*.ts"
 ```
 
-## 🎯 Real Examples
+## Real Examples
 
 ### Example 1: Review a JavaScript Function
 ```bash
@@ -258,7 +258,7 @@ ai-dev explain --file-patterns "user-service.ts" --level detailed
 ai-dev test-suggest --framework jest --type unit --file-patterns "src/**/*.ts"
 ```
 
-## 🔍 Output Formats
+## Output Formats
 
 ### Console Output (Default)
 ```bash
@@ -280,7 +280,7 @@ ai-dev review --format json --output-path review.json
 ai-dev review --format file --output-path review.txt
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -324,18 +324,18 @@ ai-dev version
 ai-dev config show
 ```
 
-## 🎉 Success! 
+## Success! 
 
 You're now ready to use AI Developer Assistant with Gemini! The platform provides:
 
-- ✅ **AI-powered code review** with detailed feedback
-- ✅ **Code explanation** in plain English
-- ✅ **Automated commit messages** following conventions
-- ✅ **Security scanning** for vulnerabilities
-- ✅ **Test generation** with multiple frameworks
-- ✅ **Documentation creation** in various formats
-- ✅ **Refactoring suggestions** for better code quality
-- ✅ **PR summaries** for team collaboration
-- ✅ **Developer mentorship** for learning and growth
+- **AI-powered code review** with detailed feedback
+- **Code explanation** in plain English
+- **Automated commit messages** following conventions
+- **Security scanning** for vulnerabilities
+- **Test generation** with multiple frameworks
+- **Documentation creation** in various formats
+- **Refactoring suggestions** for better code quality
+- **PR summaries** for team collaboration
+- **Developer mentorship** for learning and growth
 
 Start with `ai-dev review` to analyze your code and explore the other commands as needed!

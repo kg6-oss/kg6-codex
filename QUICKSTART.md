@@ -2,11 +2,11 @@
 
 Get up and running with AI Developer Assistant in 5 minutes!
 
-## 🚀 Installation
+## Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/ai-developer-assistant.git
+git clone https://github.com/kg6-oss/kg6-codex.git
 cd ai-developer-assistant
 
 # Install dependencies
@@ -16,7 +16,7 @@ npm install
 npm run build
 ```
 
-## ⚡ Setup
+## Setup
 
 ### Option 1: OpenAI (Cloud)
 
@@ -54,7 +54,7 @@ export GEMINI_API_KEY="your-gemini-api-key"
 npm run dev review --help
 ```
 
-## 🎯 First Commands
+## First Commands
 
 ### 1. Review Your Code
 
@@ -109,7 +109,7 @@ ai-dev test-suggest
 ai-dev test-suggest --framework jest --type unit
 ```
 
-## 📋 Configuration
+## Configuration
 
 Create a configuration file:
 
@@ -137,7 +137,7 @@ output:
   verbose: false
 ```
 
-## 🔧 Common Workflows
+## Common Workflows
 
 ### Daily Development Workflow
 
@@ -186,7 +186,7 @@ ai-dev docs --format markdown --include-examples
 ai-dev docs --format jsdoc --target "src/api/**/*.ts"
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -234,17 +234,17 @@ ai-dev version
 ai-dev config show
 ```
 
-## 📚 Next Steps
+## Next Steps
 
 1. **Read the full [README](README.md)** for detailed documentation
 2. **Explore [API Documentation](docs/API.md)** for advanced usage
 3. **Check [Contributing Guide](CONTRIBUTING.md)** to contribute
-4. **Join the community** in [GitHub Discussions](https://github.com/your-org/ai-developer-assistant/discussions)
+4. **Join the community** in [GitHub Discussions](https://github.com/kg6-oss/kg6-codex/discussions)
 
-## 🎉 You're Ready!
+## You're Ready!
 
 You now have AI Developer Assistant set up and running. Start by reviewing your code with `ai-dev review` and explore the other commands to see how they can improve your development workflow!
 
 ---
 
-**Need help?** Open an [issue](https://github.com/your-org/ai-developer-assistant/issues) or join our [Discord](https://discord.gg/ai-dev-assistant) community.
+**Need help?** Open an [issue](https://github.com/kg6-oss/kg6-codex/issues) or join our [Discord](https://discord.gg/ai-dev-assistant) community.
