@@ -1,6 +1,6 @@
 {
   "name": "kg6-codex",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A modular, open-source AI Developer Assistant for automating and improving the software development lifecycle",
   "main": "dist/index.js",
   "bin": {
