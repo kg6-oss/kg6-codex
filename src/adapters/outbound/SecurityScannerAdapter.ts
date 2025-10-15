@@ -106,11 +106,87 @@ export class SecurityScannerAdapter implements SecurityScannerPort {
     const issues: SecurityIssue[] = [];
     
     for (const codeBlock of codeBlocks) {
-      const secrets = this.detectSecrets(codeBlock);
-      issues.push(...secrets);
+      // Use both pattern-based detection and LLM-based detection
+      const patternBasedSecrets = this.detectSecrets(codeBlock);
+      const llmBasedSecrets = await this.detectSecretsWithLLM(codeBlock);
+      
+      issues.push(...patternBasedSecrets);
+      issues.push(...llmBasedSecrets);
     }
     
-    return issues;
+    // Remove duplicates based on file path and line number
+    return this.deduplicateIssues(issues);
+  }
+
+  private async detectSecretsWithLLM(codeBlock: CodeBlock): Promise<SecurityIssue[]> {
+    try {
+      const prompt = `
+Analyze this ${codeBlock.language} code specifically for exposed secrets, API keys, passwords, and sensitive credentials:
+
+File: ${codeBlock.filePath}
+Lines: ${codeBlock.startLine}-${codeBlock.endLine}
+
+Code:
+\`\`\`${codeBlock.language}
+${codeBlock.content}
+\`\`\`
+
+Look for:
+1. API keys (OpenAI, Google, AWS, Azure, Stripe, etc.)
+2. Database passwords and connection strings
+3. JWT secrets and encryption keys
+4. OAuth client secrets
+5. Private keys and certificates
+6. High-entropy strings that could be secrets
+7. Hardcoded credentials in any form
+
+Return findings in JSON format:
+[
+  {
+    "severity": "critical|high|medium|low",
+    "category": "secret_exposure",
+    "title": "Exposed Secret: [Type]",
+    "description": "Detailed description of the exposed secret and its risk",
+    "lineNumber": 42,
+    "remediation": "Specific steps to secure this secret",
+    "references": ["https://owasp.org/www-community/vulnerabilities/Use_of_hard-coded_credentials"],
+    "secretType": "API_KEY|PASSWORD|TOKEN|PRIVATE_KEY|DATABASE_URL|etc"
+  }
+]
+`;
+
+      const messages = [
+        {
+          role: 'system' as const,
+          content: 'You are a cybersecurity expert specializing in secret detection and credential security. Your job is to identify any exposed secrets, API keys, passwords, or sensitive credentials in code. Be thorough but accurate - only flag actual secrets, not placeholder values or examples.',
+        },
+        {
+          role: 'user' as const,
+          content: prompt,
+        },
+      ];
+
+      const response = await this.llmPort.generateResponse(messages, {
+        temperature: 0.1, // Low temperature for consistent secret detection
+        maxTokens: 2000,
+      });
+
+      return this.parseSecurityIssues(response.content, codeBlock);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  private deduplicateIssues(issues: SecurityIssue[]): SecurityIssue[] {
+    const seen = new Set<string>();
+    return issues.filter(issue => {
+      const key = `${issue.filePath}:${issue.lineNumber}:${issue.title}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
   }
 
   async scanForInsecurePatterns(codeBlocks: CodeBlock[]): Promise<SecurityIssue[]> {
@@ -221,7 +297,7 @@ export class SecurityScannerAdapter implements SecurityScannerPort {
 
   private createSecurityScanPrompt(codeBlock: CodeBlock, options: SecurityScanOptions): string {
     return `
-Analyze the following ${codeBlock.language} code for security vulnerabilities:
+Analyze the following ${codeBlock.language} code for security vulnerabilities and exposed secrets:
 
 File: ${codeBlock.filePath}
 Lines: ${codeBlock.startLine}-${codeBlock.endLine}
@@ -234,7 +310,21 @@ ${codeBlock.content}
 Focus on these categories: ${options.categories.join(', ')}
 Minimum severity: ${options.severity.join(', ')}
 
-Look for:
+CRITICAL: Pay special attention to exposed secrets and credentials. Look for:
+
+SECRETS AND CREDENTIALS:
+1. Hardcoded API keys (OpenAI, Google, AWS, Azure, etc.)
+2. Database passwords and connection strings
+3. JWT secrets and encryption keys
+4. OAuth client secrets
+5. Payment processing keys (Stripe, PayPal, Square)
+6. Social media tokens (GitHub, Slack, Discord, etc.)
+7. Cloud provider credentials (AWS, Azure, GCP)
+8. High-entropy strings that could be secrets
+9. Email addresses with potential passwords
+10. Private keys and certificates
+
+SECURITY VULNERABILITIES:
 1. Injection vulnerabilities (SQL, NoSQL, Command, LDAP, etc.)
 2. Authentication and authorization issues
 3. Cryptographic weaknesses
@@ -245,17 +335,27 @@ Look for:
 8. Cross-site request forgery (CSRF)
 9. Insecure direct object references
 10. Security misconfiguration
+11. Insecure random number generation
+12. Weak hashing algorithms (MD5, SHA1)
+13. Hardcoded secrets in configuration files
+
+For each secret found, provide:
+- Exact location and line number
+- Type of secret (API key, password, token, etc.)
+- Risk assessment and potential impact
+- Specific remediation steps
 
 Provide findings in JSON format:
 [
   {
     "severity": "low|medium|high|critical",
-    "category": "injection|authentication|authorization|cryptography|data_exposure|input_validation|dependency|configuration|logging|other",
+    "category": "injection|authentication|authorization|cryptography|data_exposure|input_validation|dependency|configuration|logging|secret_exposure|other",
     "title": "Brief title of the issue",
-    "description": "Detailed description of the vulnerability",
+    "description": "Detailed description of the vulnerability or exposed secret",
     "lineNumber": 42,
-    "remediation": "How to fix this issue",
-    "references": ["URL1", "URL2"]
+    "remediation": "Specific steps to fix this issue",
+    "references": ["URL1", "URL2"],
+    "secretType": "API_KEY|PASSWORD|TOKEN|PRIVATE_KEY|etc" // Only for secrets
   }
 ]
 `;
@@ -308,36 +408,277 @@ Provide findings in JSON format:
     const issues: SecurityIssue[] = [];
     const lines = codeBlock.content.split('\n');
     
+    // Enhanced secret detection patterns
     const secretPatterns = [
-      { pattern: /api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, type: 'API Key' },
-      { pattern: /secret\s*[:=]\s*['"][^'"]+['"]/i, type: 'Secret' },
-      { pattern: /password\s*[:=]\s*['"][^'"]+['"]/i, type: 'Password' },
-      { pattern: /token\s*[:=]\s*['"][^'"]+['"]/i, type: 'Token' },
-      { pattern: /private[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, type: 'Private Key' },
-      { pattern: /aws[_-]?access[_-]?key[_-]?id/i, type: 'AWS Access Key' },
-      { pattern: /aws[_-]?secret[_-]?access[_-]?key/i, type: 'AWS Secret Key' },
-      { pattern: /github[_-]?token/i, type: 'GitHub Token' },
-      { pattern: /slack[_-]?token/i, type: 'Slack Token' },
-      { pattern: /discord[_-]?token/i, type: 'Discord Token' },
+      // API Keys and Tokens
+      { 
+        pattern: /api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'API Key',
+        severity: 'high' as const,
+        description: 'Hardcoded API key detected'
+      },
+      { 
+        pattern: /secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Secret',
+        severity: 'high' as const,
+        description: 'Hardcoded secret detected'
+      },
+      { 
+        pattern: /password\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Password',
+        severity: 'critical' as const,
+        description: 'Hardcoded password detected'
+      },
+      { 
+        pattern: /token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Token',
+        severity: 'high' as const,
+        description: 'Hardcoded token detected'
+      },
+      
+      // Cloud Provider Keys
+      { 
+        pattern: /aws[_-]?access[_-]?key[_-]?id\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'AWS Access Key ID',
+        severity: 'critical' as const,
+        description: 'AWS Access Key ID exposed'
+      },
+      { 
+        pattern: /aws[_-]?secret[_-]?access[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'AWS Secret Access Key',
+        severity: 'critical' as const,
+        description: 'AWS Secret Access Key exposed'
+      },
+      { 
+        pattern: /aws[_-]?session[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'AWS Session Token',
+        severity: 'critical' as const,
+        description: 'AWS Session Token exposed'
+      },
+      { 
+        pattern: /azure[_-]?subscription[_-]?id\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Azure Subscription ID',
+        severity: 'high' as const,
+        description: 'Azure Subscription ID exposed'
+      },
+      { 
+        pattern: /azure[_-]?client[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Azure Client Secret',
+        severity: 'critical' as const,
+        description: 'Azure Client Secret exposed'
+      },
+      { 
+        pattern: /google[_-]?api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Google API Key',
+        severity: 'high' as const,
+        description: 'Google API Key exposed'
+      },
+      { 
+        pattern: /firebase[_-]?api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Firebase API Key',
+        severity: 'high' as const,
+        description: 'Firebase API Key exposed'
+      },
+      
+      // Service-specific Tokens
+      { 
+        pattern: /github[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'GitHub Token',
+        severity: 'high' as const,
+        description: 'GitHub Token exposed'
+      },
+      { 
+        pattern: /gitlab[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'GitLab Token',
+        severity: 'high' as const,
+        description: 'GitLab Token exposed'
+      },
+      { 
+        pattern: /bitbucket[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Bitbucket Token',
+        severity: 'high' as const,
+        description: 'Bitbucket Token exposed'
+      },
+      { 
+        pattern: /slack[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Slack Token',
+        severity: 'high' as const,
+        description: 'Slack Token exposed'
+      },
+      { 
+        pattern: /discord[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Discord Token',
+        severity: 'high' as const,
+        description: 'Discord Token exposed'
+      },
+      { 
+        pattern: /telegram[_-]?bot[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Telegram Bot Token',
+        severity: 'high' as const,
+        description: 'Telegram Bot Token exposed'
+      },
+      
+      // Database Credentials
+      { 
+        pattern: /database[_-]?password\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Database Password',
+        severity: 'critical' as const,
+        description: 'Database password exposed'
+      },
+      { 
+        pattern: /db[_-]?password\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Database Password',
+        severity: 'critical' as const,
+        description: 'Database password exposed'
+      },
+      { 
+        pattern: /mongodb[_-]?uri\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'MongoDB URI',
+        severity: 'high' as const,
+        description: 'MongoDB connection string with credentials exposed'
+      },
+      { 
+        pattern: /postgres[_-]?url\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'PostgreSQL URL',
+        severity: 'high' as const,
+        description: 'PostgreSQL connection string with credentials exposed'
+      },
+      
+      // JWT and Crypto Keys
+      { 
+        pattern: /jwt[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'JWT Secret',
+        severity: 'critical' as const,
+        description: 'JWT Secret exposed'
+      },
+      { 
+        pattern: /private[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Private Key',
+        severity: 'critical' as const,
+        description: 'Private key exposed'
+      },
+      { 
+        pattern: /public[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Public Key',
+        severity: 'medium' as const,
+        description: 'Public key exposed (may contain sensitive information)'
+      },
+      { 
+        pattern: /encryption[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Encryption Key',
+        severity: 'critical' as const,
+        description: 'Encryption key exposed'
+      },
+      
+      // OAuth and Social Media
+      { 
+        pattern: /oauth[_-]?client[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'OAuth Client Secret',
+        severity: 'critical' as const,
+        description: 'OAuth Client Secret exposed'
+      },
+      { 
+        pattern: /facebook[_-]?app[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Facebook App Secret',
+        severity: 'high' as const,
+        description: 'Facebook App Secret exposed'
+      },
+      { 
+        pattern: /twitter[_-]?api[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Twitter API Secret',
+        severity: 'high' as const,
+        description: 'Twitter API Secret exposed'
+      },
+      { 
+        pattern: /instagram[_-]?access[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Instagram Access Token',
+        severity: 'high' as const,
+        description: 'Instagram Access Token exposed'
+      },
+      
+      // Payment and Financial
+      { 
+        pattern: /stripe[_-]?secret[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Stripe Secret Key',
+        severity: 'critical' as const,
+        description: 'Stripe Secret Key exposed'
+      },
+      { 
+        pattern: /paypal[_-]?client[_-]?secret\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'PayPal Client Secret',
+        severity: 'critical' as const,
+        description: 'PayPal Client Secret exposed'
+      },
+      { 
+        pattern: /square[_-]?access[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Square Access Token',
+        severity: 'high' as const,
+        description: 'Square Access Token exposed'
+      },
+      
+      // AI and ML Services
+      { 
+        pattern: /openai[_-]?api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'OpenAI API Key',
+        severity: 'high' as const,
+        description: 'OpenAI API Key exposed'
+      },
+      { 
+        pattern: /anthropic[_-]?api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Anthropic API Key',
+        severity: 'high' as const,
+        description: 'Anthropic API Key exposed'
+      },
+      { 
+        pattern: /huggingface[_-]?token\s*[:=]\s*['"][^'"]+['"]/i, 
+        type: 'Hugging Face Token',
+        severity: 'high' as const,
+        description: 'Hugging Face Token exposed'
+      },
+      
+      // Generic patterns for high-entropy strings (potential secrets)
+      { 
+        pattern: /['"][a-zA-Z0-9+/]{40,}['"]/g, 
+        type: 'Potential Secret',
+        severity: 'medium' as const,
+        description: 'High-entropy string detected (possible secret)',
+        validate: this.validateHighEntropyString
+      },
+      
+      // Email addresses that might be test accounts with passwords
+      { 
+        pattern: /email\s*[:=]\s*['"][^'"]+@[^'"]+\.[^'"]+['"]/i, 
+        type: 'Email Address',
+        severity: 'low' as const,
+        description: 'Email address in code (may be test account)'
+      },
     ];
     
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (!line) continue;
       
-      for (const { pattern, type } of secretPatterns) {
-        if (pattern.test(line)) {
+      for (const { pattern, type, severity, description, validate } of secretPatterns) {
+        const matches = line.match(pattern);
+        if (matches) {
+          // Skip if this is a validation pattern and validation fails
+          if (validate && !validate(matches[0])) {
+            continue;
+          }
+          
           const issue = new SecurityIssueImpl()
             .id(`secret-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`)
-            .severity('high')
+            .severity(severity)
             .category('data_exposure')
-            .title(`Hardcoded ${type} detected`)
-            .description(`A hardcoded ${type.toLowerCase()} was found in the code. This is a security risk as it exposes sensitive credentials.`)
+            .title(description)
+            .description(`${description}. Found in ${codeBlock.filePath} at line ${codeBlock.startLine + i}. This exposes sensitive credentials that should never be hardcoded in source code.`)
             .filePath(codeBlock.filePath)
             .lineNumber(codeBlock.startLine + i)
             .codeSnippet(line.trim())
-            .remediation(`Remove the hardcoded ${type.toLowerCase()} and use environment variables or secure configuration management instead.`)
+            .remediation(this.getSecretRemediation(type))
             .addReference('https://owasp.org/www-community/vulnerabilities/Use_of_hard-coded_credentials')
+            .addReference('https://github.com/Yelp/detect-secrets')
+            .addReference('https://docs.github.com/en/code-security/secret-scanning')
             .build();
           
           issues.push(issue);
@@ -346,6 +687,45 @@ Provide findings in JSON format:
     }
     
     return issues;
+  }
+
+  private validateHighEntropyString(match: string): boolean {
+    // Remove quotes and check if it's a high-entropy string
+    const cleanMatch = match.replace(/['"]/g, '');
+    
+    // Check for base64-like patterns
+    if (/^[A-Za-z0-9+/]+=*$/.test(cleanMatch) && cleanMatch.length >= 40) {
+      return true;
+    }
+    
+    // Check for hex-like patterns
+    if (/^[A-Fa-f0-9]+$/.test(cleanMatch) && cleanMatch.length >= 32) {
+      return true;
+    }
+    
+    return false;
+  }
+
+  private getSecretRemediation(secretType: string): string {
+    const remediationMap: Record<string, string> = {
+      'API Key': 'Use environment variables (e.g., process.env.API_KEY) or secure configuration management services like AWS Secrets Manager, Azure Key Vault, or HashiCorp Vault.',
+      'Secret': 'Store secrets in environment variables or secure configuration management. Never commit secrets to version control.',
+      'Password': 'Use environment variables for passwords. Consider using OAuth, JWT tokens, or other secure authentication methods.',
+      'Token': 'Store tokens in environment variables or secure token management systems. Implement token rotation and expiration.',
+      'AWS Access Key ID': 'Use AWS IAM roles, environment variables, or AWS Secrets Manager. Never commit AWS credentials to version control.',
+      'AWS Secret Access Key': 'Use AWS IAM roles, environment variables, or AWS Secrets Manager. Rotate credentials regularly.',
+      'AWS Session Token': 'Use temporary credentials with IAM roles. Session tokens should not be hardcoded.',
+      'Database Password': 'Use environment variables or connection string builders. Consider using managed database services with IAM authentication.',
+      'JWT Secret': 'Use a strong, randomly generated secret stored in environment variables. Consider using RS256 with proper key management.',
+      'Private Key': 'Store private keys in secure key management systems. Use environment variables or encrypted configuration files.',
+      'OAuth Client Secret': 'Store OAuth secrets in environment variables or secure configuration management. Never expose in client-side code.',
+      'Stripe Secret Key': 'Use environment variables for Stripe keys. Implement webhook signature verification for additional security.',
+      'OpenAI API Key': 'Store API keys in environment variables. Implement usage monitoring and rate limiting.',
+      'Potential Secret': 'Verify if this is actually a secret. If so, move to environment variables or secure configuration management.',
+      'Email Address': 'If this is a test account, use environment variables. Avoid using real email addresses in test code.'
+    };
+    
+    return remediationMap[secretType] || 'Remove hardcoded secrets and use environment variables or secure configuration management instead.';
   }
 
   private detectInsecurePatterns(codeBlock: CodeBlock): SecurityIssue[] {

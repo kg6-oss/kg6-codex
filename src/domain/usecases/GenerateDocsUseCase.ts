@@ -44,8 +44,8 @@ export class GenerateDocsUseCaseImpl implements GenerateDocsUseCase {
         excludePatterns: options.excludePatterns,
       });
 
-      // If no diffs but we have file patterns, create mock diffs for file analysis
-      if (diffs.length === 0 && options.filePatterns && options.filePatterns.length > 0) {
+      // Prioritize file patterns when provided for documentation generation
+      if (options.filePatterns && options.filePatterns.length > 0) {
         // Create mock diffs for file pattern analysis
         const mockDiffs: Diff[] = options.filePatterns.map(filePath => {
           // Read the actual file content
@@ -81,23 +81,23 @@ export class GenerateDocsUseCaseImpl implements GenerateDocsUseCase {
         
         // Generate documentation based on type
         return this.generateDocumentation(codeBlocks, options);
-      } else if (diffs.length === 0) {
+      } else if (diffs.length > 0) {
+        // Convert diffs to code blocks
+        const codeBlocks = this.convertDiffsToCodeBlocks(diffs);
+        
+        // Generate documentation based on type
+        const docSuggestions = await this.generateDocumentation(codeBlocks, options);
+
+        // Output the suggestions
+        await this.outputPort.displayDocSuggestions(docSuggestions, {
+          format: options.outputFormat || 'console',
+          outputPath: options.outputPath,
+        });
+
+        return docSuggestions;
+      } else {
         throw new Error('No changes found to generate documentation for');
       }
-
-      // Convert diffs to code blocks
-      const codeBlocks = this.convertDiffsToCodeBlocks(diffs);
-      
-      // Generate documentation based on type
-      const docSuggestions = await this.generateDocumentation(codeBlocks, options);
-
-      // Output the suggestions
-      await this.outputPort.displayDocSuggestions(docSuggestions, {
-        format: options.outputFormat || 'console',
-        outputPath: options.outputPath,
-      });
-
-      return docSuggestions;
     } catch (error) {
       await this.outputPort.displayError(`Documentation generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       throw error;
