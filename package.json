@@ -1,15 +1,15 @@
 {
   "name": "kg6-codex",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A modular, open-source AI Developer Assistant for automating and improving the software development lifecycle",
   "main": "dist/index.js",
   "bin": {
     "ai-dev": "dist/cli/index.js"
   },
   "scripts": {
-    "build": "tsc",
-    "dev": "ts-node src/cli/index.ts",
-    "start": "node dist/cli/index.js",
+    "build": "node init && tsc",
+    "dev": "node init && ts-node src/cli/index.ts",
+    "start": "node init && node dist/cli/index.js",
     "test": "jest",
     "test:watch": "jest --watch",
     "lint": "eslint src/**/*.ts",
