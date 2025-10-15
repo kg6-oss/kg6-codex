@@ -85,86 +85,125 @@ program.hook('preAction', async (thisCommand) => {
       configOverride.output = { ...config.output, colorize: false };
     }
     
-    // LLM Provider options
-    if (options.llmProvider) {
-      configOverride.llm = { ...config.llm, provider: options.llmProvider };
-    }
-    if (options.llmModel) {
-      configOverride.llm = { ...config.llm, model: options.llmModel };
-    }
-    if (options.llmTemperature !== undefined) {
-      configOverride.llm = { ...config.llm, temperature: options.llmTemperature };
-    }
-    if (options.llmMaxTokens !== undefined) {
-      configOverride.llm = { ...config.llm, maxTokens: options.llmMaxTokens };
+    // LLM Provider options (with env var fallbacks)
+    const llmProvider = options.llmProvider || process.env.LLM_PROVIDER;
+    const llmModel = options.llmModel || process.env.LLM_MODEL;
+    const llmTemperature = options.llmTemperature !== undefined ? options.llmTemperature : 
+      (process.env.LLM_TEMPERATURE ? parseFloat(process.env.LLM_TEMPERATURE) : undefined);
+    const llmMaxTokens = options.llmMaxTokens !== undefined ? options.llmMaxTokens : 
+      (process.env.LLM_MAX_TOKENS ? parseInt(process.env.LLM_MAX_TOKENS) : undefined);
+    
+    if (llmProvider || llmModel || llmTemperature !== undefined || llmMaxTokens !== undefined) {
+      configOverride.llm = { ...config.llm };
+      if (llmProvider) configOverride.llm.provider = llmProvider as any;
+      if (llmModel) configOverride.llm.model = llmModel;
+      if (llmTemperature !== undefined) configOverride.llm.temperature = llmTemperature;
+      if (llmMaxTokens !== undefined) configOverride.llm.maxTokens = llmMaxTokens;
     }
     
-    // OpenAI options
-    if (options.openaiApiKey || options.openaiBaseUrl || options.openaiOrganization) {
+    // OpenAI options (with env var fallbacks)
+    const openaiApiKey = options.openaiApiKey || process.env.OPENAI_API_KEY;
+    const openaiBaseUrl = options.openaiBaseUrl || process.env.OPENAI_BASE_URL;
+    const openaiOrganization = options.openaiOrganization || process.env.OPENAI_ORGANIZATION;
+    
+    if (openaiApiKey || openaiBaseUrl || openaiOrganization) {
       configOverride.openai = { ...config.openai };
-      if (options.openaiApiKey) configOverride.openai.apiKey = options.openaiApiKey;
-      if (options.openaiBaseUrl) configOverride.openai.baseUrl = options.openaiBaseUrl;
-      if (options.openaiOrganization) configOverride.openai.organization = options.openaiOrganization;
+      if (openaiApiKey) configOverride.openai.apiKey = openaiApiKey;
+      if (openaiBaseUrl) configOverride.openai.baseUrl = openaiBaseUrl;
+      if (openaiOrganization) configOverride.openai.organization = openaiOrganization;
     }
     
-    // Gemini options
-    if (options.geminiApiKey || options.geminiModel) {
+    // Gemini options (with env var fallbacks)
+    const geminiApiKey = options.geminiApiKey || process.env.GEMINI_API_KEY;
+    const geminiModel = options.geminiModel || process.env.GEMINI_MODEL;
+    
+    if (geminiApiKey || geminiModel) {
       configOverride.gemini = { ...config.gemini };
-      if (options.geminiApiKey) configOverride.gemini.apiKey = options.geminiApiKey;
-      if (options.geminiModel) configOverride.gemini.model = options.geminiModel;
+      if (geminiApiKey) configOverride.gemini.apiKey = geminiApiKey;
+      if (geminiModel) configOverride.gemini.model = geminiModel;
     }
     
-    // Ollama options
-    if (options.ollamaEnabled !== undefined || options.ollamaBaseUrl || options.ollamaModel) {
+    // Ollama options (with env var fallbacks)
+    const ollamaEnabled = options.ollamaEnabled !== undefined ? options.ollamaEnabled : 
+      (process.env.OLLAMA_ENABLED === 'true');
+    const ollamaBaseUrl = options.ollamaBaseUrl || process.env.OLLAMA_BASE_URL;
+    const ollamaModel = options.ollamaModel || process.env.OLLAMA_MODEL;
+    
+    if (ollamaEnabled !== undefined || ollamaBaseUrl || ollamaModel) {
       configOverride.ollama = { ...config.ollama };
-      if (options.ollamaEnabled !== undefined) configOverride.ollama.enabled = options.ollamaEnabled;
-      if (options.ollamaBaseUrl) configOverride.ollama.baseUrl = options.ollamaBaseUrl;
-      if (options.ollamaModel) configOverride.ollama.model = options.ollamaModel;
+      if (ollamaEnabled !== undefined) configOverride.ollama.enabled = ollamaEnabled;
+      if (ollamaBaseUrl) configOverride.ollama.baseUrl = ollamaBaseUrl;
+      if (ollamaModel) configOverride.ollama.model = ollamaModel;
     }
     
-    // GitHub options
-    if (options.githubToken || options.githubBaseUrl) {
+    // GitHub options (with env var fallbacks)
+    const githubToken = options.githubToken || process.env.GITHUB_TOKEN;
+    const githubBaseUrl = options.githubBaseUrl || process.env.GITHUB_BASE_URL;
+    
+    if (githubToken || githubBaseUrl) {
       configOverride.github = { ...config.github };
-      if (options.githubToken) configOverride.github.token = options.githubToken;
-      if (options.githubBaseUrl) configOverride.github.baseUrl = options.githubBaseUrl;
+      if (githubToken) configOverride.github.token = githubToken;
+      if (githubBaseUrl) configOverride.github.baseUrl = githubBaseUrl;
     }
     
-    // Git options
-    if (options.gitRepoPath || options.gitDefaultBranch || options.gitIncludeStaged !== undefined || options.gitIncludeUnstaged !== undefined) {
+    // Git options (with env var fallbacks)
+    const gitRepoPath = options.gitRepoPath || process.env.GIT_REPO_PATH;
+    const gitDefaultBranch = options.gitDefaultBranch || process.env.GIT_DEFAULT_BRANCH;
+    const gitIncludeStaged = options.gitIncludeStaged !== undefined ? options.gitIncludeStaged : 
+      (process.env.GIT_INCLUDE_STAGED === 'true');
+    const gitIncludeUnstaged = options.gitIncludeUnstaged !== undefined ? options.gitIncludeUnstaged : 
+      (process.env.GIT_INCLUDE_UNSTAGED === 'true');
+    
+    if (gitRepoPath || gitDefaultBranch || gitIncludeStaged !== undefined || gitIncludeUnstaged !== undefined) {
       configOverride.git = { ...config.git };
-      if (options.gitRepoPath) configOverride.git.repoPath = options.gitRepoPath;
-      if (options.gitDefaultBranch) configOverride.git.defaultBranch = options.gitDefaultBranch;
-      if (options.gitIncludeStaged !== undefined) configOverride.git.includeStaged = options.gitIncludeStaged;
-      if (options.gitIncludeUnstaged !== undefined) configOverride.git.includeUnstaged = options.gitIncludeUnstaged;
+      if (gitRepoPath) configOverride.git.repoPath = gitRepoPath;
+      if (gitDefaultBranch) configOverride.git.defaultBranch = gitDefaultBranch;
+      if (gitIncludeStaged !== undefined) configOverride.git.includeStaged = gitIncludeStaged;
+      if (gitIncludeUnstaged !== undefined) configOverride.git.includeUnstaged = gitIncludeUnstaged;
     }
     
-    // Output options
-    if (options.outputFormat || options.outputPath || options.outputVerbose !== undefined || options.outputColorize !== undefined) {
+    // Output options (with env var fallbacks)
+    const outputFormat = options.outputFormat || process.env.OUTPUT_FORMAT;
+    const outputPath = options.outputPath || process.env.OUTPUT_PATH;
+    const outputVerbose = options.outputVerbose !== undefined ? options.outputVerbose : 
+      (process.env.OUTPUT_VERBOSE === 'true');
+    const outputColorize = options.outputColorize !== undefined ? options.outputColorize : 
+      (process.env.OUTPUT_COLORIZE !== 'false');
+    
+    if (outputFormat || outputPath || outputVerbose !== undefined || outputColorize !== undefined) {
       configOverride.output = { ...config.output };
-      if (options.outputFormat) configOverride.output.format = options.outputFormat;
-      if (options.outputPath) configOverride.output.outputPath = options.outputPath;
-      if (options.outputVerbose !== undefined) configOverride.output.verbose = options.outputVerbose;
-      if (options.outputColorize !== undefined) configOverride.output.colorize = options.outputColorize;
+      if (outputFormat) configOverride.output.format = outputFormat as any;
+      if (outputPath) configOverride.output.outputPath = outputPath;
+      if (outputVerbose !== undefined) configOverride.output.verbose = outputVerbose;
+      if (outputColorize !== undefined) configOverride.output.colorize = outputColorize;
     }
     
-    // Security options
-    if (options.securityEnabled !== undefined || options.securitySeverity || options.securityCategories) {
+    // Security options (with env var fallbacks)
+    const securityEnabled = options.securityEnabled !== undefined ? options.securityEnabled : 
+      (process.env.SECURITY_ENABLED === 'true');
+    const securitySeverity = options.securitySeverity || process.env.SECURITY_SEVERITY;
+    const securityCategories = options.securityCategories || process.env.SECURITY_CATEGORIES;
+    
+    if (securityEnabled !== undefined || securitySeverity || securityCategories) {
       configOverride.security = { ...config.security };
-      if (options.securityEnabled !== undefined) configOverride.security.enabled = options.securityEnabled;
-      if (options.securitySeverity) {
-        configOverride.security.severity = options.securitySeverity.split(',').map((s: string) => s.trim()) as any;
+      if (securityEnabled !== undefined) configOverride.security.enabled = securityEnabled;
+      if (securitySeverity) {
+        configOverride.security.severity = securitySeverity.split(',').map((s: string) => s.trim()) as any;
       }
-      if (options.securityCategories) {
-        configOverride.security.categories = options.securityCategories.split(',').map((s: string) => s.trim()) as any;
+      if (securityCategories) {
+        configOverride.security.categories = securityCategories.split(',').map((s: string) => s.trim()) as any;
       }
     }
     
-    // File pattern options
-    if (options.filePatterns) {
-      configOverride.filePatterns = options.filePatterns.split(',').map((p: string) => p.trim());
+    // File pattern options (with env var fallbacks)
+    const filePatterns = options.filePatterns || process.env.FILE_PATTERNS;
+    const excludePatterns = options.excludePatterns || process.env.EXCLUDE_PATTERNS;
+    
+    if (filePatterns) {
+      configOverride.filePatterns = filePatterns.split(',').map((p: string) => p.trim());
     }
-    if (options.excludePatterns) {
-      configOverride.excludePatterns = options.excludePatterns.split(',').map((p: string) => p.trim());
+    if (excludePatterns) {
+      configOverride.excludePatterns = excludePatterns.split(',').map((p: string) => p.trim());
     }
     
     const finalConfig = { ...config, ...configOverride };

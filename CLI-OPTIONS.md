@@ -151,15 +151,103 @@ ai-dev docs \
 
 ## Environment Variables Alternative
 
-You can also set environment variables instead of using CLI options:
+You can set system environment variables instead of using CLI options. Environment variables are automatically detected and used as fallbacks when CLI options are not provided.
 
+### Setting Environment Variables
+
+**In your shell profile** (`.bashrc`, `.zshrc`, etc.):
 ```bash
-export LLM_PROVIDER=openai
-export OPENAI_API_KEY=sk-your-key-here
-export LLM_MODEL=gpt-4
+# LLM Configuration
+export LLM_PROVIDER="gemini"
+export LLM_MODEL="gemini-2.0-flash"
+export LLM_TEMPERATURE="0.7"
+export LLM_MAX_TOKENS="2000"
+
+# API Keys
+export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export OPENAI_API_KEY="sk-your-openai-key-here"
+export GITHUB_TOKEN="ghp_your-github-token"
+
+# Git Configuration
+export GIT_REPO_PATH="/path/to/your/repo"
+export GIT_DEFAULT_BRANCH="main"
+export GIT_INCLUDE_STAGED="true"
+export GIT_INCLUDE_UNSTAGED="true"
+
+# Output Configuration
+export OUTPUT_FORMAT="console"
+export OUTPUT_VERBOSE="true"
+export OUTPUT_COLORIZE="true"
+
+# Security Configuration
+export SECURITY_ENABLED="true"
+export SECURITY_SEVERITY="high,critical"
+export SECURITY_CATEGORIES="injection,authentication"
+
+# File Patterns
+export FILE_PATTERNS="src/**/*.ts,src/**/*.js"
+export EXCLUDE_PATTERNS="node_modules/**,dist/**"
+```
+
+**For current session only:**
+```bash
+export LLM_PROVIDER="gemini"
+export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export LLM_MODEL="gemini-2.0-flash"
 
 ai-dev review --verbose
 ```
+
+### Your Gemini Setup Example
+
+Based on your environment variables, here's how to set them up permanently:
+
+**Add to your shell profile** (`.bashrc`, `.zshrc`, etc.):
+```bash
+# Gemini Configuration
+export GEMINI_API_KEY="AIzaSyAq9QYpAkYUMoUuzn3RvelWA4GpExLU28o"
+export LLM_PROVIDER="gemini"
+export LLM_MODEL="gemini-2.0-flash"
+```
+
+**Then simply run:**
+```bash
+ai-dev review                    # Uses your environment variables automatically
+ai-dev explain                   # No need to specify API keys or provider
+ai-dev security-scan            # All settings inherited from environment
+```
+
+### Complete List of Environment Variables
+
+| Environment Variable | Description | Example Value |
+|---------------------|-------------|---------------|
+| `LLM_PROVIDER` | LLM provider (openai, ollama, gemini) | `gemini` |
+| `LLM_MODEL` | Model name | `gemini-2.0-flash` |
+| `LLM_TEMPERATURE` | Temperature (0-1) | `0.7` |
+| `LLM_MAX_TOKENS` | Maximum tokens | `2000` |
+| `OPENAI_API_KEY` | OpenAI API key | `sk-...` |
+| `OPENAI_BASE_URL` | OpenAI base URL | `https://api.openai.com/v1` |
+| `OPENAI_ORGANIZATION` | OpenAI organization ID | `org-...` |
+| `GEMINI_API_KEY` | Google Gemini API key | `AIzaSy...` |
+| `GEMINI_MODEL` | Gemini model name | `gemini-pro` |
+| `OLLAMA_ENABLED` | Enable Ollama (true/false) | `true` |
+| `OLLAMA_BASE_URL` | Ollama base URL | `http://localhost:11434` |
+| `OLLAMA_MODEL` | Ollama model name | `llama2` |
+| `GITHUB_TOKEN` | GitHub personal access token | `ghp_...` |
+| `GITHUB_BASE_URL` | GitHub API base URL | `https://api.github.com` |
+| `GIT_REPO_PATH` | Git repository path | `/path/to/repo` |
+| `GIT_DEFAULT_BRANCH` | Default branch name | `main` |
+| `GIT_INCLUDE_STAGED` | Include staged changes (true/false) | `true` |
+| `GIT_INCLUDE_UNSTAGED` | Include unstaged changes (true/false) | `true` |
+| `OUTPUT_FORMAT` | Output format | `console` |
+| `OUTPUT_PATH` | Output file path | `/path/to/output.md` |
+| `OUTPUT_VERBOSE` | Enable verbose output (true/false) | `true` |
+| `OUTPUT_COLORIZE` | Enable colored output (true/false) | `true` |
+| `SECURITY_ENABLED` | Enable security scanning (true/false) | `true` |
+| `SECURITY_SEVERITY` | Severity levels (comma-separated) | `high,critical` |
+| `SECURITY_CATEGORIES` | Categories (comma-separated) | `injection,auth` |
+| `FILE_PATTERNS` | Include patterns (comma-separated) | `src/**/*.ts` |
+| `EXCLUDE_PATTERNS` | Exclude patterns (comma-separated) | `node_modules/**` |
 
 ## Configuration Priority
 
