@@ -1,8 +1,8 @@
-# Contributing to AI Developer Assistant
+# Contributing to kg6-codex
 
-Thank you for your interest in contributing to AI Developer Assistant! This document provides guidelines and information for contributors.
+Thank you for your interest in contributing to kg6-codex! This document provides guidelines and information for contributors.
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -36,9 +36,9 @@ Thank you for your interest in contributing to AI Developer Assistant! This docu
    npm test
    ```
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
-AI Developer Assistant follows **Hexagonal Architecture** (Ports & Adapters):
+kg6-codex follows **Hexagonal Architecture** (Ports & Adapters):
 
 ```
 src/
@@ -60,7 +60,7 @@ src/
 3. **Testability**: Each layer can be tested independently
 4. **Extensibility**: New adapters can be added without changing core logic
 
-## 📝 Development Guidelines
+## Development Guidelines
 
 ### Code Style
 
@@ -120,7 +120,7 @@ describe('GitAdapter', () => {
 });
 ```
 
-## 🔌 Adding New Features
+## Adding New Features
 
 ### 1. New CLI Command
 
@@ -182,7 +182,7 @@ export class NewUseCase {
 }
 ```
 
-## 🧪 Testing Guidelines
+## Testing Guidelines
 
 ### Unit Tests
 
@@ -213,7 +213,7 @@ describe('ComponentName', () => {
 });
 ```
 
-## 📚 Documentation
+## Documentation
 
 ### Code Documentation
 
@@ -243,14 +243,14 @@ async generateCommitMessage(diffs: Diff[], options: CommitOptions): Promise<stri
 - Add configuration examples
 - Include usage examples
 
-## 🐛 Bug Reports
+## Bug Reports
 
 When reporting bugs, please include:
 
 1. **Environment Information**
    - Node.js version
    - Operating system
-   - AI Developer Assistant version
+   - kg6-codex version
 
 2. **Steps to Reproduce**
    - Clear, numbered steps
@@ -261,7 +261,7 @@ When reporting bugs, please include:
    - Configuration files (remove sensitive data)
    - Screenshots if applicable
 
-## 💡 Feature Requests
+## Feature Requests
 
 When suggesting features:
 
@@ -276,7 +276,7 @@ When suggesting features:
 3. **Alternatives Considered**
    - What other solutions have you considered?
 
-## 🔍 Code Review Process
+## Code Review Process
 
 ### For Contributors
 
@@ -294,7 +294,7 @@ When suggesting features:
 4. Test the changes locally if needed
 5. Provide constructive feedback
 
-## 🏷️ Release Process
+## Release Process
 
 1. **Version Bumping**
    - Use semantic versioning (MAJOR.MINOR.PATCH)
@@ -310,7 +310,7 @@ When suggesting features:
    - Publish to npm
    - Update documentation
 
-## 🤝 Community Guidelines
+## Community Guidelines
 
 ### Be Respectful
 
@@ -326,17 +326,17 @@ When suggesting features:
 - Participate in discussions constructively
 - Welcome newcomers and help them get started
 
-## 📞 Getting Help
+## Getting Help
 
-- 💬 [GitHub Discussions](https://github.com/kg6-oss/kg6-codex/discussions)
-- 🐛 [GitHub Issues](https://github.com/kg6-oss/kg6-codex/issues)
-- 📧 [Email](mailto:maintainers@ai-dev-assistant.com)
-- 📖 [Documentation](https://github.com/kg6-oss/kg6-codex/wiki)
+- [GitHub Discussions](https://github.com/kg6-oss/kg6-codex/discussions)
+- [GitHub Issues](https://github.com/kg6-oss/kg6-codex/issues)
+- [Email](mailto:maintainers@ai-dev-assistant.com)
+- [Documentation](https://github.com/kg6-oss/kg6-codex/wiki)
 
-## 📄 License
+## License
 
-By contributing to AI Developer Assistant, you agree that your contributions will be licensed under the MIT License.
+By contributing to kg6-codex, you agree that your contributions will be licensed under the MIT License.
 
 ---
 
-Thank you for contributing to AI Developer Assistant! 🎉
+Thank you for contributing to kg6-codex! 
