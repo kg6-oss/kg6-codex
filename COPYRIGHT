@@ -1,0 +1,16 @@
+Copyright (c) 2024 kg6
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+kg6-codex - AI Developer Assistant
+A modular, open-source AI Developer Assistant for automating and improving the software development lifecycle.
+
+Key Features:
+- Multi-language support (Dart, TypeScript, JavaScript, Python, Java, C#, Go, Rust, and more)
+- Automatic language detection and framework selection
+- Beautiful, colorized output with structured reports
+- File pattern support for targeted analysis
+- Multi-LLM integration (OpenAI, Ollama, Google Gemini)
+- Comprehensive testing, documentation, and security scanning capabilities
+
+For more information, visit: https://github.com/kg6-oss/kg6-codex

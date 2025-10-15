@@ -234,10 +234,42 @@ export class OutputAdapter implements OutputPort {
       console.log('-'.repeat(20));
       
       for (const comment of report.comments) {
-        console.log(`\n${comment.filePath}${comment.lineNumber ? `:${comment.lineNumber}` : ''}`);
-        console.log(`${this.getSeverityColor(comment.severity, colorize)} [${comment.category}] ${comment.message}`);
-        if (comment.suggestion) {
-          console.log(`  💡 Suggestion: ${comment.suggestion}`);
+        console.log(`\n${colorize ? chalk.bold.cyan(comment.filePath) : comment.filePath}${comment.lineNumber ? `:${colorize ? chalk.gray(comment.lineNumber.toString()) : comment.lineNumber}` : ''}`);
+        
+        // Parse JSON response if it's a JSON string
+        if (typeof comment.message === 'string' && comment.message.trim().startsWith('```json')) {
+          try {
+            const jsonMatch = comment.message.match(/```json\n([\s\S]*?)\n```/);
+            if (jsonMatch) {
+              const jsonData = JSON.parse(jsonMatch[1] || '{}');
+              if (Array.isArray(jsonData)) {
+                for (const item of jsonData) {
+                  console.log(`  ${this.getSeverityColor((item.severity || comment.severity) as string, colorize)} [${colorize ? chalk.magenta(item.category || comment.category) : (item.category || comment.category)}] ${item.message || comment.message}`);
+                  if (item.suggestion) {
+                    console.log(`    ${colorize ? chalk.green('💡 Suggestion:') : '💡 Suggestion:'} ${item.suggestion}`);
+                  }
+                }
+              } else {
+                console.log(`  ${this.getSeverityColor((jsonData.severity || comment.severity) as string, colorize)} [${colorize ? chalk.magenta(jsonData.category || comment.category) : (jsonData.category || comment.category)}] ${jsonData.message || comment.message}`);
+                if (jsonData.suggestion) {
+                  console.log(`    ${colorize ? chalk.green('💡 Suggestion:') : '💡 Suggestion:'} ${jsonData.suggestion}`);
+                }
+              }
+            } else {
+              // Fallback to original message if JSON parsing fails
+              console.log(`  ${this.getSeverityColor(comment.severity, colorize)} [${colorize ? chalk.magenta(comment.category) : comment.category}] ${comment.message}`);
+            }
+          } catch (error) {
+            // Fallback to original message if JSON parsing fails
+            console.log(`  ${this.getSeverityColor(comment.severity, colorize)} [${colorize ? chalk.magenta(comment.category) : comment.category}] ${comment.message}`);
+          }
+        } else {
+          // Regular message display
+          console.log(`  ${this.getSeverityColor(comment.severity, colorize)} [${colorize ? chalk.magenta(comment.category) : comment.category}] ${comment.message}`);
+        }
+        
+        if (comment.suggestion && typeof comment.message !== 'string') {
+          console.log(`  ${colorize ? chalk.green('💡 Suggestion:') : '💡 Suggestion:'} ${comment.suggestion}`);
         }
       }
     }
@@ -258,20 +290,67 @@ export class OutputAdapter implements OutputPort {
     console.log('=' .repeat(50));
     
     if (issues.length === 0) {
-      console.log(chalk.green('✅ No security issues found!'));
+      console.log(colorize ? chalk.green('✅ No security issues found!') : '✅ No security issues found!');
       return;
     }
     
     for (const issue of issues) {
-      console.log(`\n${this.getSeverityColor(issue.severity, colorize)} [${issue.category}] ${issue.title}`);
-      console.log(`File: ${issue.filePath}${issue.lineNumber ? `:${issue.lineNumber}` : ''}`);
-      console.log(`Description: ${issue.description}`);
-      console.log(`Remediation: ${issue.remediation}`);
+      console.log(`\n${colorize ? chalk.bold.cyan(issue.filePath) : issue.filePath}${issue.lineNumber ? `:${colorize ? chalk.gray(issue.lineNumber.toString()) : issue.lineNumber}` : ''}`);
       
-      if (issue.references && issue.references.length > 0) {
-        console.log('References:');
+      // Parse JSON response if it's a JSON string
+      if (typeof issue.description === 'string' && issue.description.trim().startsWith('```json')) {
+        try {
+          const jsonMatch = issue.description.match(/```json\n([\s\S]*?)\n```/);
+          if (jsonMatch) {
+            const jsonData = JSON.parse(jsonMatch[1] || '{}');
+            if (Array.isArray(jsonData)) {
+              for (const item of jsonData) {
+                console.log(`  ${this.getSeverityColor((item.severity || issue.severity) as string, colorize)} [${colorize ? chalk.magenta(item.category || issue.category) : (item.category || issue.category)}] ${item.title || issue.title}`);
+                console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${item.description || issue.description}`);
+                console.log(`    ${colorize ? chalk.green('Remediation:') : 'Remediation:'} ${item.remediation || issue.remediation}`);
+                
+                if (item.references && item.references.length > 0) {
+                  console.log(`    ${colorize ? chalk.blue('References:') : 'References:'}`);
+                  for (const ref of item.references) {
+                    console.log(`      • ${ref}`);
+                  }
+                }
+              }
+            } else {
+              console.log(`  ${this.getSeverityColor((jsonData.severity || issue.severity) as string, colorize)} [${colorize ? chalk.magenta(jsonData.category || issue.category) : (jsonData.category || issue.category)}] ${jsonData.title || issue.title}`);
+              console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${jsonData.description || issue.description}`);
+              console.log(`    ${colorize ? chalk.green('Remediation:') : 'Remediation:'} ${jsonData.remediation || issue.remediation}`);
+              
+              if (jsonData.references && jsonData.references.length > 0) {
+                console.log(`    ${colorize ? chalk.blue('References:') : 'References:'}`);
+                for (const ref of jsonData.references) {
+                  console.log(`      • ${ref}`);
+                }
+              }
+            }
+          } else {
+            // Fallback to original description if JSON parsing fails
+            console.log(`  ${this.getSeverityColor(issue.severity, colorize)} [${colorize ? chalk.magenta(issue.category) : issue.category}] ${issue.title}`);
+            console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${issue.description}`);
+            console.log(`    ${colorize ? chalk.green('Remediation:') : 'Remediation:'} ${issue.remediation}`);
+          }
+        } catch (error) {
+          // Fallback to original description if JSON parsing fails
+          console.log(`  ${this.getSeverityColor(issue.severity, colorize)} [${colorize ? chalk.magenta(issue.category) : issue.category}] ${issue.title}`);
+          console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${issue.description}`);
+          console.log(`    ${colorize ? chalk.green('Remediation:') : 'Remediation:'} ${issue.remediation}`);
+        }
+      } else {
+        // Regular issue display
+        console.log(`  ${this.getSeverityColor(issue.severity, colorize)} [${colorize ? chalk.magenta(issue.category) : issue.category}] ${issue.title}`);
+        console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${issue.description}`);
+        console.log(`    ${colorize ? chalk.green('Remediation:') : 'Remediation:'} ${issue.remediation}`);
+      }
+      
+      if (issue.references && issue.references.length > 0 && typeof issue.description !== 'string') {
+        console.log(`    ${colorize ? chalk.blue('References:') : 'References:'}`);
         for (const ref of issue.references) {
-          console.log(`  • ${ref}`);
+          console.log(`      • ${ref}`);
         }
       }
     }
@@ -284,17 +363,62 @@ export class OutputAdapter implements OutputPort {
     console.log('=' .repeat(50));
     
     for (const suggestion of suggestions) {
-      console.log(`\n${suggestion.description}`);
-      console.log(`Framework: ${suggestion.framework}`);
-      console.log(`Type: ${suggestion.testType}`);
+      console.log(`\n${colorize ? chalk.bold.cyan(suggestion.description) : suggestion.description}`);
+      console.log(`${colorize ? chalk.yellow('Framework:') : 'Framework:'} ${colorize ? chalk.cyan(suggestion.framework) : suggestion.framework}`);
+      console.log(`${colorize ? chalk.yellow('Type:') : 'Type:'} ${colorize ? chalk.cyan(suggestion.testType) : suggestion.testType}`);
       if (suggestion.targetFunction) {
-        console.log(`Target: ${suggestion.targetFunction}`);
+        console.log(`${colorize ? chalk.yellow('Target:') : 'Target:'} ${colorize ? chalk.cyan(suggestion.targetFunction) : suggestion.targetFunction}`);
       }
       
-      if (suggestion.testCases.length > 0) {
-        console.log('Test Cases:');
+      // Parse JSON response if it's a JSON string
+      if (typeof suggestion.testCode === 'string' && suggestion.testCode.trim().startsWith('```json')) {
+        try {
+          const jsonMatch = suggestion.testCode.match(/```json\n([\s\S]*?)\n```/);
+          if (jsonMatch) {
+            const jsonData = JSON.parse(jsonMatch[1] || '{}');
+            
+            console.log(`\n${colorize ? chalk.bold.green('Test Code:') : 'Test Code:'}`);
+            
+            // Display test code if present
+            if (jsonData.testCode) {
+              console.log(`${colorize ? chalk.gray('```') : '```'}${suggestion.framework}`);
+              console.log(jsonData.testCode);
+              console.log(`${colorize ? chalk.gray('```') : '```'}`);
+            }
+            
+            // Display test cases if present
+            if (jsonData.testCases && Array.isArray(jsonData.testCases) && jsonData.testCases.length > 0) {
+              console.log(`\n${colorize ? chalk.bold.magenta('Test Cases:') : 'Test Cases:'}`);
+              for (const testCase of jsonData.testCases) {
+                console.log(`  ${colorize ? chalk.green('•') : '•'} ${colorize ? chalk.cyan(testCase.name || testCase.title) : (testCase.name || testCase.title)}: ${testCase.description || testCase.content}`);
+              }
+            }
+            
+            // Display description if present
+            if (jsonData.description) {
+              console.log(`\n${colorize ? chalk.bold.blue('Description:') : 'Description:'}`);
+              console.log(`  ${jsonData.description}`);
+            }
+          } else {
+            // Fallback to original test code if JSON parsing fails
+            console.log(`\n${colorize ? chalk.bold.green('Test Code:') : 'Test Code:'}`);
+            console.log(suggestion.testCode);
+          }
+        } catch (error) {
+          // Fallback to original test code if JSON parsing fails
+          console.log(`\n${colorize ? chalk.bold.green('Test Code:') : 'Test Code:'}`);
+          console.log(suggestion.testCode);
+        }
+      } else {
+        // Regular test code display
+        console.log(`\n${colorize ? chalk.bold.green('Test Code:') : 'Test Code:'}`);
+        console.log(suggestion.testCode);
+      }
+      
+      if (suggestion.testCases.length > 0 && typeof suggestion.testCode !== 'string') {
+        console.log(`\n${colorize ? chalk.bold.magenta('Test Cases:') : 'Test Cases:'}`);
         for (const testCase of suggestion.testCases) {
-          console.log(`  • ${testCase.name}: ${testCase.description}`);
+          console.log(`  ${colorize ? chalk.green('•') : '•'} ${testCase.name}: ${testCase.description}`);
         }
       }
     }
@@ -307,15 +431,80 @@ export class OutputAdapter implements OutputPort {
     console.log('=' .repeat(50));
     
     for (const suggestion of suggestions) {
-      console.log(`\n${suggestion.title}`);
-      console.log(`Type: ${suggestion.type}`);
-      console.log(`Format: ${suggestion.format}`);
+      console.log(`\n${colorize ? chalk.bold.cyan(suggestion.title) : suggestion.title}`);
+      console.log(`${colorize ? chalk.yellow('Type:') : 'Type:'} ${suggestion.type}`);
+      console.log(`${colorize ? chalk.yellow('Format:') : 'Format:'} ${suggestion.format}`);
       if (suggestion.targetFile) {
-        console.log(`Target: ${suggestion.targetFile}`);
+        console.log(`${colorize ? chalk.yellow('Target:') : 'Target:'} ${colorize ? chalk.cyan(suggestion.targetFile) : suggestion.targetFile}`);
       }
       
-      console.log('Content:');
-      console.log(suggestion.content);
+      // Parse JSON response if it's a JSON string
+      if (typeof suggestion.content === 'string' && suggestion.content.trim().startsWith('```json')) {
+        try {
+          const jsonMatch = suggestion.content.match(/```json\n([\s\S]*?)\n```/);
+          if (jsonMatch) {
+            const jsonData = JSON.parse(jsonMatch[1] || '{}');
+            
+            console.log(`\n${colorize ? chalk.bold('Content:') : 'Content:'}`);
+            
+            // Display title if present
+            if (jsonData.title) {
+              console.log(`${colorize ? chalk.bold.blue('Title:') : 'Title:'} ${jsonData.title}`);
+            }
+            
+            // Display main content
+            if (jsonData.content) {
+              console.log(`\n${colorize ? chalk.bold('Description:') : 'Description:'}`);
+              console.log(`  ${jsonData.content}`);
+            }
+            
+            // Display examples if present
+            if (jsonData.examples && Array.isArray(jsonData.examples) && jsonData.examples.length > 0) {
+              console.log(`\n${colorize ? chalk.bold.green('Examples:') : 'Examples:'}`);
+              for (let i = 0; i < jsonData.examples.length; i++) {
+                console.log(`  ${colorize ? chalk.green(`${i + 1}.`) : `${i + 1}.`} ${jsonData.examples[i]}`);
+              }
+            }
+            
+            // Display parameters if present
+            if (jsonData.parameters && Array.isArray(jsonData.parameters) && jsonData.parameters.length > 0) {
+              console.log(`\n${colorize ? chalk.bold.magenta('Parameters:') : 'Parameters:'}`);
+              for (const param of jsonData.parameters) {
+                console.log(`  ${colorize ? chalk.cyan(`• ${param.name}`) : `• ${param.name}`} ${colorize ? chalk.gray(`(${param.type})`) : `(${param.type})`}`);
+                console.log(`    ${colorize ? chalk.yellow('Required:') : 'Required:'} ${param.required ? (colorize ? chalk.red('Yes') : 'Yes') : (colorize ? chalk.green('No') : 'No')}`);
+                if (param.description) {
+                  console.log(`    ${colorize ? chalk.yellow('Description:') : 'Description:'} ${param.description}`);
+                }
+              }
+            }
+            
+            // Display return type if present
+            if (jsonData.returnType) {
+              console.log(`\n${colorize ? chalk.bold.blue('Return Type:') : 'Return Type:'} ${colorize ? chalk.cyan(jsonData.returnType) : jsonData.returnType}`);
+            }
+            
+            // Display see also if present
+            if (jsonData.seeAlso && Array.isArray(jsonData.seeAlso) && jsonData.seeAlso.length > 0) {
+              console.log(`\n${colorize ? chalk.bold.blue('See Also:') : 'See Also:'}`);
+              for (const item of jsonData.seeAlso) {
+                console.log(`  • ${colorize ? chalk.blue(item) : item}`);
+              }
+            }
+          } else {
+            // Fallback to original content if JSON parsing fails
+            console.log(`\n${colorize ? chalk.bold('Content:') : 'Content:'}`);
+            console.log(suggestion.content);
+          }
+        } catch (error) {
+          // Fallback to original content if JSON parsing fails
+          console.log(`\n${colorize ? chalk.bold('Content:') : 'Content:'}`);
+          console.log(suggestion.content);
+        }
+      } else {
+        // Regular content display
+        console.log(`\n${colorize ? chalk.bold('Content:') : 'Content:'}`);
+        console.log(suggestion.content);
+      }
     }
   }
 

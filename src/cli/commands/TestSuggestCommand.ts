@@ -6,9 +6,9 @@ export class TestSuggestCommand extends BaseCommand {
   constructor() {
     super('test-suggest', 'Suggest and generate unit tests');
     
-    this.option('--framework <framework>', 'Test framework (jest,mocha,vitest,cypress,playwright,generic)')
+    this.option('--framework <framework>', 'Test framework (auto-detected from file if not specified)')
          .option('--test-type <type>', 'Test type (unit,integration,e2e,performance,security)', 'unit')
-         .option('--language <language>', 'Programming language', 'typescript')
+         .option('--language <language>', 'Programming language (auto-detected from file if not specified)')
          .option('--include-setup', 'Include test setup code')
          .option('--include-teardown', 'Include test teardown code')
          .option('--coverage-target <percentage>', 'Target test coverage percentage', '80');
@@ -29,9 +29,10 @@ export class TestSuggestCommand extends BaseCommand {
       filePatterns: this.parseFilePatterns(options.filePatterns) || [],
       excludePatterns: this.parseExcludePatterns(options.excludePatterns) || [],
       outputFormat: this.getOutputFormat(options) as 'html' | 'json' | 'markdown' | 'console' | 'file',
-      framework: options.framework || this.config.test.framework,
-      testType: options.testType || this.config.test.testType,
-      language: options.language || this.config.test.language,
+      // Only set defaults if not using file patterns (to allow auto-detection)
+      framework: options.framework || (this.parseFilePatterns(options.filePatterns)?.length === 0 ? this.config.test.framework : undefined),
+      testType: options.testType || (this.parseFilePatterns(options.filePatterns)?.length === 0 ? this.config.test.testType : 'unit'),
+      language: options.language || (this.parseFilePatterns(options.filePatterns)?.length === 0 ? this.config.test.language : undefined),
       includeSetup: options.includeSetup || this.config.test.includeSetup,
       includeTeardown: options.includeTeardown || this.config.test.includeTeardown,
       coverageTarget: options.coverageTarget ? parseInt(options.coverageTarget) : this.config.test.coverageTarget,

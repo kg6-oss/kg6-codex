@@ -1,5 +1,6 @@
 import { DiffProviderPort, DocumentationPort, OutputPort, Diff, CodeBlock } from '../ports';
 import { DocSuggestion } from '../entities/DocSuggestion';
+import * as fs from 'fs';
 
 export interface GenerateDocsOptions {
   readonly baseRef?: string;
@@ -43,7 +44,44 @@ export class GenerateDocsUseCaseImpl implements GenerateDocsUseCase {
         excludePatterns: options.excludePatterns,
       });
 
-      if (diffs.length === 0) {
+      // If no diffs but we have file patterns, create mock diffs for file analysis
+      if (diffs.length === 0 && options.filePatterns && options.filePatterns.length > 0) {
+        // Create mock diffs for file pattern analysis
+        const mockDiffs: Diff[] = options.filePatterns.map(filePath => {
+          // Read the actual file content
+          let fileContent = '';
+          try {
+            if (fs.existsSync(filePath)) {
+              fileContent = fs.readFileSync(filePath, 'utf-8');
+            }
+          } catch (error) {
+            console.warn(`Warning: Could not read file ${filePath}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+          
+          return {
+            filePath,
+            language: this.getLanguageFromFile(filePath),
+            hunks: [],
+            linesAdded: 0,
+            linesRemoved: 0,
+            isBinary: false,
+            oldMode: '100644',
+            newMode: '100644',
+            oldFile: filePath,
+            newFile: filePath,
+            oldContent: '',
+            newContent: fileContent,
+            isNewFile: false,
+            isDeletedFile: false,
+          };
+        });
+        
+        // Convert diffs to code blocks
+        const codeBlocks = this.convertDiffsToCodeBlocks(mockDiffs);
+        
+        // Generate documentation based on type
+        return this.generateDocumentation(codeBlocks, options);
+      } else if (diffs.length === 0) {
         throw new Error('No changes found to generate documentation for');
       }
 
@@ -63,6 +101,46 @@ export class GenerateDocsUseCaseImpl implements GenerateDocsUseCase {
     } catch (error) {
       await this.outputPort.displayError(`Documentation generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       throw error;
+    }
+  }
+
+  private getLanguageFromFile(filePath: string): string {
+    const extension = filePath.split('.').pop()?.toLowerCase();
+    switch (extension) {
+      case 'ts':
+      case 'tsx':
+        return 'typescript';
+      case 'js':
+      case 'jsx':
+        return 'javascript';
+      case 'dart':
+        return 'dart';
+      case 'py':
+        return 'python';
+      case 'java':
+        return 'java';
+      case 'cpp':
+      case 'cc':
+      case 'cxx':
+        return 'cpp';
+      case 'c':
+        return 'c';
+      case 'cs':
+        return 'csharp';
+      case 'go':
+        return 'go';
+      case 'rs':
+        return 'rust';
+      case 'php':
+        return 'php';
+      case 'rb':
+        return 'ruby';
+      case 'swift':
+        return 'swift';
+      case 'kt':
+        return 'kotlin';
+      default:
+        return 'text';
     }
   }
 
@@ -90,9 +168,12 @@ export class GenerateDocsUseCaseImpl implements GenerateDocsUseCase {
   }
 
   private async generateDocumentation(codeBlocks: any[], options: GenerateDocsOptions): Promise<DocSuggestion[]> {
+    // Detect language from code blocks if not specified
+    const detectedLanguage = options.language || (codeBlocks.length > 0 ? codeBlocks[0].language : 'typescript');
+    
     const docOptions = {
       format: options.format || 'markdown',
-      language: options.language || 'typescript',
+      language: detectedLanguage,
       includeExamples: options.includeExamples !== false,
       includeParameters: options.includeParameters !== false,
       includeReturnTypes: options.includeReturnTypes !== false,

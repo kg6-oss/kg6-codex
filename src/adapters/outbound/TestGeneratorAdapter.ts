@@ -221,6 +221,8 @@ export class TestGeneratorAdapter implements TestGeneratorPort {
   }
 
   private createTestGenerationPrompt(codeBlock: CodeBlock, options: TestGeneratorOptions): string {
+    const frameworkInstructions = this.getFrameworkInstructions(options.language, options.framework);
+    
     return `
 Generate comprehensive ${options.testType} tests for the following ${options.language} code using ${options.framework}:
 
@@ -242,9 +244,11 @@ Requirements:
 - ${options.includeTeardown ? 'Include teardown code' : 'No teardown code needed'}
 - Target coverage: ${options.coverageTarget || 80}%
 
+${frameworkInstructions}
+
 Please provide the test code in JSON format:
 {
-  "testCode": "complete test code",
+  "testCode": "complete test code in the correct language and framework${options.language === 'dart' ? ' - MUST be actual Dart code using Flutter test framework' : ''}",
   "setupCode": "${options.includeSetup ? 'setup code if needed' : ''}",
   "testCases": [
     {
@@ -257,7 +261,109 @@ Please provide the test code in JSON format:
   ],
   "description": "overall description of the tests"
 }
+
+${options.language === 'dart' ? 'CRITICAL: For Dart code, the testCode field MUST contain actual Dart code using Flutter test framework, NOT pseudocode or shell scripts!' : ''}
 `;
+  }
+
+  private getFrameworkInstructions(language: string, framework: string): string {
+    switch (language.toLowerCase()) {
+      case 'dart':
+        return `
+CRITICAL: This is Dart code for a Flutter application. You MUST generate actual Dart test code using Flutter's testing framework:
+
+REQUIRED IMPORTS:
+import 'package:flutter_test/flutter_test.dart';
+
+REQUIRED STRUCTURE:
+group('TestGroupName', () {
+  test('test description', () {
+    // Arrange
+    // Act  
+    // Assert
+    expect(actual, expected);
+  });
+});
+
+IMPORTANT RULES:
+- Generate actual Dart code, NOT pseudocode or generic test format
+- Use Flutter's test() and group() functions
+- Use expect() for assertions with proper Dart syntax
+- Use proper Dart variable declarations (String, int, bool, etc.)
+- Use proper Dart string interpolation with \${variable}
+- For functions, test the actual function calls
+- Use proper Dart null safety (String? for nullable types)
+
+EXAMPLE FOR debugPrint:
+group('debugPrint tests', () {
+  test('should print key with prefix', () {
+    String key = 'testKey';
+    String expectedOutput = 'key: \$key';
+    
+    // Mock debugPrint to capture output
+    String? capturedOutput;
+    debugPrint = (String? message) {
+      capturedOutput = message;
+    };
+    
+    debugPrint('key: \$key');
+    expect(capturedOutput, expectedOutput);
+  });
+});
+
+GENERATE ACTUAL DART CODE, NOT PSEUDOCODE!`;
+      
+      case 'python':
+        return `
+IMPORTANT: This is Python code. Generate tests using pytest:
+- Use pytest syntax with test_ functions
+- Use assert statements
+- Use pytest fixtures for setup
+- Example structure:
+  def test_function_name():
+      # Arrange
+      # Act
+      # Assert
+      assert result == expected_value`;
+      
+      case 'java':
+        return `
+IMPORTANT: This is Java code. Generate tests using JUnit:
+- Use @Test annotations
+- Use assertEquals, assertTrue, assertFalse
+- Use @BeforeEach and @AfterEach for setup/teardown
+- Example structure:
+  @Test
+  void testMethodName() {
+      // Arrange
+      // Act
+      // Assert
+      assertEquals(expected, actual);
+  }`;
+      
+      case 'csharp':
+        return `
+IMPORTANT: This is C# code. Generate tests using NUnit or MSTest:
+- Use [Test] attributes
+- Use Assert.AreEqual, Assert.IsTrue, etc.
+- Use [SetUp] and [TearDown] for setup/teardown
+- Example structure:
+  [Test]
+  public void TestMethodName()
+  {
+      // Arrange
+      // Act
+      // Assert
+      Assert.AreEqual(expected, actual);
+  }`;
+      
+      default:
+        return `
+IMPORTANT: Generate tests using the appropriate testing framework for ${language}:
+- Use the standard testing conventions for ${language}
+- Follow ${language} best practices
+- Use proper assertions and test structure`;
+    }
   }
 
   private createTestSetupPrompt(language: string, framework: string, dependencies: string[]): string {

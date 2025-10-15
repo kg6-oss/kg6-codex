@@ -184,9 +184,26 @@ export class ConfigLoader {
     }
   }
 
+  private static substituteEnvironmentVariables(obj: any): any {
+    if (typeof obj === 'string') {
+      return obj.replace(/\$\{([^}]+)\}/g, (match, varName) => {
+        return process.env[varName] || match;
+      });
+    } else if (Array.isArray(obj)) {
+      return obj.map(item => this.substituteEnvironmentVariables(item));
+    } else if (obj && typeof obj === 'object') {
+      const result: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        result[key] = this.substituteEnvironmentVariables(value);
+      }
+      return result;
+    }
+    return obj;
+  }
+
   private static parseConfiguration(configFile: ConfigFile): Configuration {
     const builder = new ConfigurationBuilder();
-    const config = configFile.content;
+    const config = this.substituteEnvironmentVariables(configFile.content);
 
     // Parse LLM configuration
     if (config.llm) {
@@ -201,6 +218,11 @@ export class ConfigLoader {
     // Parse Ollama configuration
     if (config.ollama) {
       builder.ollama(config.ollama);
+    }
+
+    // Parse Gemini configuration
+    if (config.gemini) {
+      builder.gemini(config.gemini);
     }
 
     // Parse GitHub configuration

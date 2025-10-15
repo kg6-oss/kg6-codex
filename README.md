@@ -2,7 +2,7 @@
 
 A modular, open-source AI Developer Assistant designed to automate, accelerate, and improve the software development lifecycle. This command-line tool helps developers review, understand, document, refactor, test, and secure code using AI models while maintaining privacy, extensibility, and open access.
 
-## 🌟 Features
+## Features
 
 ### Core Capabilities
 - **Code Review & Analysis**: Identify logical errors, style issues, and missing documentation
@@ -13,19 +13,29 @@ A modular, open-source AI Developer Assistant designed to automate, accelerate, 
 - **Documentation Generation**: Auto-generate docstrings, changelogs, and API documentation
 - **Developer Mentorship**: Provide constructive feedback on code quality and maintainability
 
+### Language-Specific Intelligence
+- **Automatic Language Detection**: Detects programming languages from file extensions
+- **Framework Auto-Selection**: Chooses appropriate testing frameworks for each language
+- **Language-Specific Analysis**: Tailored code analysis and suggestions per language
+- **Multi-Language Support**: Dart, TypeScript, JavaScript, Python, Java, C#, Go, Rust, and more
+- **Beautiful Output**: Colorized, formatted output with language-specific syntax highlighting
+
 ### Key Benefits
 - **Privacy-First**: Supports both local (offline) and remote LLMs
 - **Modular Architecture**: Cleanly layered, technology-agnostic using Hexagonal Architecture
 - **Extensible**: Plugin-ready system for custom adapters and integrations
 - **CLI-First**: Optimized for command-line workflows with potential IDE extensions
+- **File-Pattern Support**: Analyze specific files or file types with `--file-patterns`
+- **Beautiful Output**: Colorized, structured output with JSON parsing and formatting
+- **Multi-LLM Support**: OpenAI, Ollama (local), and Google Gemini integration
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/ai-developer-assistant.git
+git clone https://github.com/kg6-oss/kg6-codex.git
 cd ai-developer-assistant
 
 # Install dependencies
@@ -53,7 +63,7 @@ export OPENAI_API_KEY="your-openai-api-key"
 # For Ollama (local)
 export OLLAMA_BASE_URL="http://localhost:11434"
 
-# For Gemini
+# For Gemini (Google)
 export GEMINI_API_KEY="your-gemini-api-key"
 ```
 
@@ -69,23 +79,51 @@ cp ai-dev.config.yaml ai-dev.config.local.yaml
 # Review your latest changes
 ai-dev review
 
+# Review specific files (auto-detects language)
+ai-dev review --file-patterns "lib/**/*.dart"
+ai-dev review --file-patterns "src/**/*.ts"
+
 # Explain what changed in your last commit
 ai-dev explain
 
 # Generate a commit message
 ai-dev commit-msg
 
-# Suggest test cases for new code
+# Suggest test cases for new code (auto-detects language & framework)
 ai-dev test-suggest
+ai-dev test-suggest --file-patterns "lib/**/*.dart"  # Generates Dart/Flutter tests
+ai-dev test-suggest --file-patterns "src/**/*.ts"   # Generates TypeScript/Jest tests
 
 # Scan for security issues
 ai-dev security-scan
+ai-dev security-scan --file-patterns "*.py"  # Python-specific security scan
 
 # Generate documentation
 ai-dev docs
+ai-dev docs --file-patterns "lib/**/*.dart" --doc-type "api"  # Dart API docs
 ```
 
-## 📖 Command Reference
+### Advanced File Pattern Usage
+
+The AI Developer Assistant supports powerful file pattern matching for targeted analysis:
+
+```bash
+# Analyze specific file types across your project
+ai-dev review --file-patterns "src/**/*.ts" --exclude-patterns "*test*"
+ai-dev security-scan --file-patterns "*.py" --severity "high"
+ai-dev test-suggest --file-patterns "lib/**/*.dart" --test-type "integration"
+
+# Multi-language project analysis
+ai-dev review --file-patterns "frontend/**/*.{ts,tsx}"  # Frontend TypeScript
+ai-dev review --file-patterns "backend/**/*.py"        # Backend Python
+ai-dev review --file-patterns "mobile/**/*.dart"       # Mobile Dart/Flutter
+
+# Comprehensive analysis with verbose output
+ai-dev review --file-patterns "src/**/*.{ts,js}" --verbose --format "markdown"
+ai-dev docs --file-patterns "*.dart" --doc-type "api" --include-examples --include-parameters
+```
+
+## Command Reference
 
 ### Code Review
 ```bash
@@ -98,8 +136,26 @@ Analyze and review code changes with AI-powered feedback.
 - `--unstaged`: Review unstaged changes only
 - `--base <ref>`: Base reference for comparison
 - `--head <ref>`: Head reference for comparison
+- `--file-patterns <patterns>`: Review specific files (auto-detects language)
+- `--exclude-patterns <patterns>`: Exclude files from review
 - `--post-github`: Post review comments to GitHub PR
 - `--format <format>`: Output format (console, markdown, json)
+- `--verbose`: Show detailed output
+
+**Examples:**
+```bash
+# Review all changes
+ai-dev review
+
+# Review specific Dart files
+ai-dev review --file-patterns "lib/**/*.dart"
+
+# Review TypeScript files with verbose output
+ai-dev review --file-patterns "src/**/*.ts" --verbose
+
+# Review Python files, exclude test files
+ai-dev review --file-patterns "*.py" --exclude-patterns "*test*"
+```
 
 ### Code Explanation
 ```bash
@@ -137,34 +193,108 @@ Suggest refactoring improvements for cleaner code.
 ```bash
 ai-dev test-suggest [options]
 ```
-Generate test case templates and suggestions.
+Generate test case templates and suggestions with automatic language and framework detection.
 
 **Options:**
-- `--framework <framework>`: Test framework (jest, mocha, vitest)
-- `--type <type>`: Test type (unit, integration, e2e)
+- `--framework <framework>`: Test framework (auto-detected from file language)
+- `--test-type <type>`: Test type (unit, integration, e2e, performance, security)
+- `--language <language>`: Programming language (auto-detected from file extension)
+- `--file-patterns <patterns>`: Generate tests for specific files
+- `--exclude-patterns <patterns>`: Exclude files from test generation
 - `--coverage-target <target>`: Target coverage percentage
+- `--include-setup`: Include test setup code
+- `--include-teardown`: Include test teardown code
+- `--verbose`: Show detailed output
+
+**Language & Framework Auto-Detection:**
+- **Dart** → Flutter Test Framework (generic)
+- **TypeScript/JavaScript** → Jest
+- **Python** → pytest (generic)
+- **Java** → JUnit (generic)
+- **C#** → NUnit (generic)
+- **Go** → Go Testing (generic)
+- **Rust** → Cargo Test (generic)
+
+**Examples:**
+```bash
+# Auto-detect language and generate appropriate tests
+ai-dev test-suggest --file-patterns "lib/**/*.dart"     # Dart/Flutter tests
+ai-dev test-suggest --file-patterns "src/**/*.ts"      # TypeScript/Jest tests
+ai-dev test-suggest --file-patterns "*.py"             # Python tests
+ai-dev test-suggest --file-patterns "src/**/*.java"    # Java tests
+
+# Generate specific test types
+ai-dev test-suggest --file-patterns "*.dart" --test-type "integration"
+ai-dev test-suggest --file-patterns "*.ts" --test-type "e2e"
+
+# Include setup and teardown code
+ai-dev test-suggest --file-patterns "*.py" --include-setup --include-teardown
+```
 
 ### Security Scanning
 ```bash
 ai-dev security-scan [options]
 ```
-Detect vulnerabilities and security issues.
+Detect vulnerabilities and security issues with language-specific analysis.
 
 **Options:**
 - `--severity <severity>`: Minimum severity level (low, medium, high, critical)
 - `--categories <categories>`: Security categories to scan
+- `--file-patterns <patterns>`: Scan specific files (auto-detects language)
+- `--exclude-patterns <patterns>`: Exclude files from security scan
 - `--include-dependencies`: Scan dependency vulnerabilities
+- `--verbose`: Show detailed output
+
+**Examples:**
+```bash
+# Scan all files for security issues
+ai-dev security-scan
+
+# Scan specific file types
+ai-dev security-scan --file-patterns "*.py"                    # Python security scan
+ai-dev security-scan --file-patterns "src/**/*.ts"             # TypeScript security scan
+ai-dev security-scan --file-patterns "lib/**/*.dart"           # Dart security scan
+
+# Scan with specific severity levels
+ai-dev security-scan --file-patterns "*.js" --severity "high"
+```
 
 ### Documentation Generation
 ```bash
 ai-dev docs [options]
 ```
-Generate documentation for code.
+Generate documentation for code with language-specific formatting.
 
 **Options:**
-- `--format <format>`: Documentation format (markdown, jsdoc, tsdoc)
+- `--format <format>`: Documentation format (markdown, jsdoc, tsdoc, asciidoc, rst)
+- `--doc-type <type>`: Documentation type (function, class, interface, module, api, readme, changelog, architecture)
+- `--file-patterns <patterns>`: Generate docs for specific files (auto-detects language)
+- `--exclude-patterns <patterns>`: Exclude files from documentation generation
 - `--include-examples`: Include code examples
 - `--include-parameters`: Include parameter documentation
+- `--include-return-types`: Include return type documentation
+- `--include-see-also`: Include "see also" references
+- `--style <style>`: Documentation style (formal, casual, technical, beginner)
+- `--verbose`: Show detailed output
+
+**Examples:**
+```bash
+# Generate documentation for all files
+ai-dev docs
+
+# Generate API documentation for specific languages
+ai-dev docs --file-patterns "lib/**/*.dart" --doc-type "api"     # Dart API docs
+ai-dev docs --file-patterns "src/**/*.ts" --doc-type "function"  # TypeScript function docs
+ai-dev docs --file-patterns "*.py" --doc-type "class"            # Python class docs
+
+# Generate different documentation types
+ai-dev docs --file-patterns "*.ts" --doc-type "readme"
+ai-dev docs --file-patterns "*.dart" --doc-type "changelog"
+ai-dev docs --file-patterns "*.py" --doc-type "architecture"
+
+# Include comprehensive documentation
+ai-dev docs --file-patterns "*.ts" --include-examples --include-parameters --include-return-types
+```
 
 ### PR Summary
 ```bash
@@ -188,7 +318,60 @@ Get educational feedback on code quality and best practices.
 - `--focus <focus>`: Focus areas (clean-code, patterns, performance)
 - `--include-resources`: Include learning resources
 
-## 🏗️ Architecture
+## Language-Specific Features
+
+### Automatic Language Detection
+
+The AI Developer Assistant automatically detects programming languages from file extensions and provides tailored analysis:
+
+| Language | File Extensions | Test Framework | Documentation Style |
+|----------|----------------|----------------|-------------------|
+| **Dart** | `.dart` | Flutter Test | Flutter-specific |
+| **TypeScript** | `.ts`, `.tsx` | Jest | TypeScript/JSDoc |
+| **JavaScript** | `.js`, `.jsx` | Jest | JSDoc |
+| **Python** | `.py` | pytest | Python docstrings |
+| **Java** | `.java` | JUnit | JavaDoc |
+| **C#** | `.cs` | NUnit | XML Documentation |
+| **Go** | `.go` | Go Testing | Go Documentation |
+| **Rust** | `.rs` | Cargo Test | Rust Documentation |
+| **PHP** | `.php` | PHPUnit | PHPDoc |
+| **Ruby** | `.rb` | RSpec | RDoc |
+| **Swift** | `.swift` | XCTest | Swift Documentation |
+| **Kotlin** | `.kt` | JUnit | KDoc |
+
+### Smart Framework Selection
+
+When generating tests, the system automatically selects the most appropriate testing framework:
+
+```bash
+# These commands automatically detect language and select framework
+ai-dev test-suggest --file-patterns "lib/**/*.dart"     # → Flutter Test
+ai-dev test-suggest --file-patterns "src/**/*.ts"      # → Jest
+ai-dev test-suggest --file-patterns "tests/**/*.py"    # → pytest
+ai-dev test-suggest --file-patterns "src/**/*.java"    # → JUnit
+```
+
+### Language-Specific Code Analysis
+
+Each language receives tailored analysis and suggestions:
+
+- **Dart/Flutter**: Flutter best practices, widget testing, state management patterns
+- **TypeScript/JavaScript**: ES6+ features, async/await patterns, type safety
+- **Python**: PEP 8 compliance, async patterns, type hints
+- **Java**: Spring patterns, JVM best practices, enterprise patterns
+- **C#**: .NET patterns, async programming, LINQ usage
+- **Go**: Go idioms, concurrency patterns, error handling
+- **Rust**: Ownership patterns, memory safety, performance optimization
+
+### Beautiful Output Formatting
+
+All commands now provide colorized, structured output with:
+- **Syntax Highlighting**: Language-specific code highlighting
+- **Structured Reports**: Organized sections for different types of feedback
+- **Severity Indicators**: Color-coded severity levels (low, medium, high, critical)
+- **Actionable Suggestions**: Clear, implementable recommendations
+
+## Architecture
 
 The AI Developer Assistant follows **Hexagonal Architecture** (Ports & Adapters) principles:
 
@@ -218,7 +401,7 @@ The AI Developer Assistant follows **Hexagonal Architecture** (Ports & Adapters)
 - **Inbound**: CLI commands, VS Code Extension, HTTP API
 - **Outbound**: Git (simple-git), LLM (OpenAI/Ollama), GitHub (Octokit), Output (console/markdown)
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 
@@ -259,7 +442,7 @@ ollama:
 
 gemini:
   apiKey: "${GEMINI_API_KEY}"
-  model: "gemini-pro"
+  model: "gemini-2.0-flash"
   temperature: 0.7
   maxTokens: 2000
 
@@ -288,7 +471,7 @@ documentation:
   includeExamples: true
 ```
 
-## 🔌 Extensibility
+## Extensibility
 
 ### Custom Adapters
 
@@ -321,7 +504,7 @@ const outputAdapter = new OutputAdapter();
 outputAdapter.registerFormat('custom', new CustomOutputAdapter());
 ```
 
-## 🧪 Testing
+## Testing
 
 ```bash
 # Run all tests
@@ -337,7 +520,7 @@ npm test -- --testPathPattern=GitAdapter
 npm run test:watch
 ```
 
-## 🐳 Docker Support
+## Docker Support
 
 ### Using Docker
 
@@ -376,7 +559,7 @@ services:
     working_dir: /workspace
 ```
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
 
@@ -384,7 +567,7 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 ```bash
 # Clone and install
-git clone https://github.com/your-org/ai-developer-assistant.git
+git clone https://github.com/kg6-oss/kg6-codex.git
 cd ai-developer-assistant
 npm install
 
@@ -411,24 +594,24 @@ src/
 └── utils/            # Utility functions
 ```
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Built with TypeScript and Node.js
 - Uses [Commander.js](https://github.com/tj/commander.js) for CLI
 - Integrates with [OpenAI](https://openai.com) and [Ollama](https://ollama.ai)
 - Inspired by modern development practices and clean architecture principles
 
-## 📞 Support
+## Support
 
-- 📖 [Documentation](https://github.com/your-org/ai-developer-assistant/wiki)
-- 🐛 [Issue Tracker](https://github.com/your-org/ai-developer-assistant/issues)
-- 💬 [Discussions](https://github.com/your-org/ai-developer-assistant/discussions)
-- 📧 [Email Support](mailto:support@ai-dev-assistant.com)
+- [Documentation](https://github.com/kg6-oss/kg6-codex/wiki)
+- [Issue Tracker](https://github.com/kg6-oss/kg6-codex/issues)
+- [Discussions](https://github.com/kg6-oss/kg6-codex/discussions)
+- [Email Support](mailto:support@ai-dev-assistant.com)
 
 ---
 
-**Made with ❤️ by the AI Developer Assistant team**
+**Made with ❤️ by the kg6 team**

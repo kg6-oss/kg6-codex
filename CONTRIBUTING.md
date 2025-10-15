@@ -328,10 +328,10 @@ When suggesting features:
 
 ## 📞 Getting Help
 
-- 💬 [GitHub Discussions](https://github.com/your-org/ai-developer-assistant/discussions)
-- 🐛 [GitHub Issues](https://github.com/your-org/ai-developer-assistant/issues)
+- 💬 [GitHub Discussions](https://github.com/kg6-oss/kg6-codex/discussions)
+- 🐛 [GitHub Issues](https://github.com/kg6-oss/kg6-codex/issues)
 - 📧 [Email](mailto:maintainers@ai-dev-assistant.com)
-- 📖 [Documentation](https://github.com/your-org/ai-developer-assistant/wiki)
+- 📖 [Documentation](https://github.com/kg6-oss/kg6-codex/wiki)
 
 ## 📄 License
 

@@ -1,5 +1,5 @@
 {
-  "name": "ai-developer-assistant",
+  "name": "kg6-codex",
   "version": "1.0.0",
   "description": "A modular, open-source AI Developer Assistant for automating and improving the software development lifecycle",
   "main": "dist/index.js",
@@ -23,9 +23,19 @@
     "git",
     "github",
     "llm",
-    "typescript"
+    "typescript",
+    "dart",
+    "flutter",
+    "python",
+    "java",
+    "testing",
+    "documentation",
+    "security-scan",
+    "openai",
+    "gemini",
+    "ollama"
   ],
-  "author": "AI Developer Assistant Team",
+  "author": "kg6 team",
   "license": "MIT",
   "engines": {
     "node": ">=20.0.0"
@@ -61,10 +71,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/ai-developer-assistant.git"
+    "url": "https://github.com/kg6-oss/kg6-codex.git"
   },
   "bugs": {
-    "url": "https://github.com/your-org/ai-developer-assistant/issues"
+    "url": "https://github.com/kg6-oss/kg6-codex/issues"
   },
-  "homepage": "https://github.com/your-org/ai-developer-assistant#readme"
+  "homepage": "https://github.com/kg6-oss/kg6-codex#readme"
 }
