@@ -14,6 +14,7 @@ export interface ExplainCodeOptions {
   readonly outputPath?: string;
   readonly level?: 'beginner' | 'intermediate' | 'advanced';
   readonly includeExamples?: boolean;
+  readonly style?: 'technical' | 'simple' | 'detailed';
 }
 
 export interface ExplainCodeUseCase {
@@ -122,19 +123,23 @@ export class ExplainCodeUseCaseImpl implements ExplainCodeUseCase {
     }
   }
 
-  private createExplanationPrompt(diff: Diff, options: ExplainCodeOptions): string {
+  private createExplanationPrompt(item: Diff | CodeBlock, options: ExplainCodeOptions): string {
     const level = options.level || 'intermediate';
+    const style = options.style || 'technical';
     const includeExamples = options.includeExamples !== false;
 
-    const changes = diff.hunks
-      .map(hunk => hunk.lines
-        .filter(line => line.type === 'added' || line.type === 'removed')
-        .map(line => `${line.type === 'added' ? '+' : '-'}${line.content}`)
-        .join('\n')
-      )
-      .join('\n');
+    if ('hunks' in item) {
+      // Handle Diff object
+      const diff = item as Diff;
+      const changes = diff.hunks
+        .map(hunk => hunk.lines
+          .filter(line => line.type === 'added' || line.type === 'removed')
+          .map(line => `${line.type === 'added' ? '+' : '-'}${line.content}`)
+          .join('\n')
+        )
+        .join('\n');
 
-    return `
+      return `
 Explain the following code changes in ${diff.filePath} for a ${level} level developer:
 
 ${changes}
@@ -148,6 +153,23 @@ ${includeExamples ? '5. Examples of how the changed code works' : ''}
 
 Use clear, educational language and explain technical concepts in an accessible way.
 `;
+    } else {
+      // Handle CodeBlock object
+      const codeBlock = item as CodeBlock;
+      return `Please explain the following ${codeBlock.language} code in a ${style} style for a ${level} developer:
+
+\`\`\`${codeBlock.language}
+${codeBlock.content}
+\`\`\`
+
+Please provide:
+1. What this code does
+2. How it works
+3. Key concepts and patterns used
+${includeExamples ? '4. Examples of similar patterns or usage' : ''}
+
+Use clear, educational language and explain technical concepts in an accessible way.`;
+    }
   }
 
   private combineExplanations(explanations: string[], codeBlocks: CodeBlock[]): string {
@@ -327,23 +349,4 @@ Use clear, educational language and explain technical concepts in an accessible 
     return codeBlocks;
   }
 
-  private createExplanationPrompt(codeBlock: CodeBlock, options: ExplainCodeOptions): string {
-    const level = options.level || 'intermediate';
-    const style = options.style || 'technical';
-    const includeExamples = options.includeExamples || false;
-    
-    return `Please explain the following ${codeBlock.language} code in a ${style} style for a ${level} developer:
-
-\`\`\`${codeBlock.language}
-${codeBlock.content}
-\`\`\`
-
-Please provide:
-1. What this code does
-2. How it works
-3. Key concepts and patterns used
-${includeExamples ? '4. Examples of similar patterns or usage' : ''}
-
-Use clear, educational language and explain technical concepts in an accessible way.`;
-  }
 }
